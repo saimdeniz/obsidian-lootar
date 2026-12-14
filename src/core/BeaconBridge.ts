@@ -96,8 +96,13 @@ export class BeaconBridge {
 		const plugins = (this.plugin.app as unknown as {
 			plugins?: { plugins?: Record<string, { api?: BeaconPublicAPI }> };
 		}).plugins?.plugins;
-		const api = plugins?.['obsidian-beacon']?.api;
-		return api && typeof api.registerAddon === 'function' ? api : null;
+		if (!plugins) return null;
+		const direct = plugins['beacon-studio']?.api ?? plugins['obsidian-beacon']?.api;
+		if (direct && typeof direct.registerAddon === 'function') return direct;
+		for (const inst of Object.values(plugins)) {
+			if (inst?.api && typeof inst.api.registerAddon === 'function') return inst.api;
+		}
+		return null;
 	}
 
 	private getMergedRecordsForSpace = (space: BeaconSpaceShape, spaceRecords: BeaconRecordShape[]): GamePriceRecord[] => {

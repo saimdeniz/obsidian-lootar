@@ -1,13 +1,13 @@
 # Lootar — Steam & ITAD Companion Addon for Obsidian Beacon
 
-**Lootar** is a pure companion addon for [**Obsidian Beacon**](https://github.com/saimdeniz/obsidian-beacon) (`v1.0.1+`) built on Beacon's **Extension API (`v2`)**. It brings batch **Steam & IsThereAnyDeal (ITAD)** price tracking, historic lows (ATL / 1Y / 3M), **ITAD Subscription monitoring** (Game Pass, EA Play, Ubisoft+, Prime Gaming, etc.), HLTB $/hour value analytics, target price alerts, and a **Budget Optimizer** directly into Beacon's native editorial UI — with **zero standalone chrome duplication**.
+**Lootar** is a pure companion addon for [**Beacon Studio**](https://github.com/saimdeniz/obsidian-beacon) (`v1.0.2+`) built on Beacon's **Extension API (`v2`)**. It brings batch **Steam & IsThereAnyDeal (ITAD)** price tracking, historic lows (ATL / 1Y / 3M), **ITAD Subscription monitoring** (Game Pass, EA Play, Ubisoft+, Prime Gaming, etc.), HLTB $/hour value analytics, target price alerts, and a **Budget Optimizer** directly into Beacon's native editorial UI — with **zero standalone chrome duplication**.
 
 ---
 
 ## Requirements
 
 - **Obsidian** `v1.5.0+`
-- [**Obsidian Beacon**](https://github.com/saimdeniz/obsidian-beacon) `v1.0.1+` enabled in your Vault
+- [**Beacon Studio**](https://github.com/saimdeniz/obsidian-beacon) (`beacon-studio` `v1.0.2+`) enabled in your Vault
 - Markdown game notes containing a `steamId` or `steamUrl` frontmatter property
 - *(Optional, recommended)* A free [IsThereAnyDeal API Key](https://isthereanydeal.com/apps/my/) for fast 200-game batch syncing, historic lows, price history charts, and subscription tracking (falls back automatically to the public Steam Store API when unset)
 
@@ -59,7 +59,7 @@ Add any Lootar metric to your Stats tabs via **+ Metric → Addons** (every card
 
 ## Installation (Manual)
 
-1. Ensure [**Obsidian Beacon**](https://github.com/saimdeniz/obsidian-beacon) (`v1.0.1+`) is installed and enabled.
+1. Ensure [**Beacon Studio**](https://github.com/saimdeniz/obsidian-beacon) (`v1.0.2+`) is installed and enabled.
 2. Download `main.js`, `styles.css`, and `manifest.json` from the latest GitHub Release (or build locally).
 3. Copy all three files into your Vault at:
    ```text
