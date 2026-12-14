@@ -55,6 +55,7 @@ export class BeaconBridge {
 					this.connect(detail);
 				}
 			};
+			window.addEventListener('curio:api-ready', this.apiReadyListener);
 			window.addEventListener('beacon:api-ready', this.apiReadyListener);
 		}
 		const existing = this.findBeaconApi();
@@ -74,6 +75,7 @@ export class BeaconBridge {
 
 	dispose(): void {
 		if (this.apiReadyListener) {
+			window.removeEventListener('curio:api-ready', this.apiReadyListener);
 			window.removeEventListener('beacon:api-ready', this.apiReadyListener);
 			this.apiReadyListener = null;
 		}
@@ -97,7 +99,7 @@ export class BeaconBridge {
 			plugins?: { plugins?: Record<string, { api?: BeaconPublicAPI }> };
 		}).plugins?.plugins;
 		if (!plugins) return null;
-		const direct = plugins['beacon-studio']?.api ?? plugins['obsidian-beacon']?.api;
+		const direct = plugins['curio']?.api ?? plugins['beacon-studio']?.api ?? plugins['obsidian-beacon']?.api;
 		if (direct && typeof direct.registerAddon === 'function') return direct;
 		for (const inst of Object.values(plugins)) {
 			if (inst?.api && typeof inst.api.registerAddon === 'function') return inst.api;
