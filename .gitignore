@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data.json
+price-cache.json
+.obsidian/
+.env
+*.local
+*.log
+.DS_Store
+Thumbs.db

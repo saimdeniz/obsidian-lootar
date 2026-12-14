@@ -1,0 +1,828 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Lootar — Pure Beacon Addon Styles (100% Beacon --bc-* Tokens, Zero Duplication)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.lr-deals-view {
+	display: flex;
+	flex-direction: column;
+}
+
+@keyframes lr-spin {
+	from { transform: rotate(0deg); }
+	to   { transform: rotate(360deg); }
+}
+
+.lr-sync-icon-btn[data-syncing="true"] .lr-sync-ico {
+	animation: lr-spin 0.9s linear infinite;
+}
+
+/* ── Cover Stamp, Subscription Badges & Price Footer inside Beacon Cards ──── */
+.lr-cover-subs {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	pointer-events: auto;
+}
+
+.lr-sub-badge {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 5px;
+	background: rgba(14, 13, 12, 0.84);
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	backdrop-filter: blur(6px);
+	color: var(--bc-ink-muted);
+	flex-shrink: 0;
+	transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.lr-sub-badge.is-hero {
+	width: 24px;
+	height: 24px;
+}
+
+.lr-sub-badge.is-card {
+	width: 20px;
+	height: 20px;
+	border-radius: 4px;
+}
+
+.lr-sub-badge:hover {
+	transform: translateY(-1px);
+	background: rgba(18, 17, 15, 0.96);
+}
+
+.lr-sub-badge.is-gp {
+	color: #4ade80;
+	border-color: rgba(74, 222, 128, 0.4);
+}
+
+.lr-sub-badge.is-ea {
+	color: #ff6b6b;
+	border-color: rgba(255, 107, 107, 0.4);
+}
+
+.lr-sub-badge.is-ubi {
+	color: #60a5fa;
+	border-color: rgba(96, 165, 250, 0.4);
+}
+
+.lr-sub-badge.is-prime {
+	color: #c084fc;
+	border-color: rgba(192, 132, 252, 0.4);
+}
+
+.lr-sub-badge.is-ps {
+	color: #818cf8;
+	border-color: rgba(129, 140, 248, 0.4);
+}
+
+.lr-sub-badge.is-humble {
+	color: #fb923c;
+	border-color: rgba(251, 146, 60, 0.4);
+}
+
+.lr-sub-badge.is-other {
+	color: var(--bc-ink);
+	border-color: var(--bc-border-strong);
+}
+
+.lr-sub-badge.is-leaving::after {
+	content: '';
+	position: absolute;
+	top: -2px;
+	right: -2px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #ef4444;
+	box-shadow: 0 0 0 1.5px rgba(14, 13, 12, 0.92);
+}
+
+.lr-sub-initials {
+	font-size: 8.5px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+}
+
+.lr-cover-stamps {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 2;
+	display: flex;
+	gap: 4px;
+	pointer-events: none;
+}
+
+.lr-stamp {
+	padding: 2px 6px;
+	font-size: 10px;
+	font-weight: 600;
+	border-radius: 2px;
+	background: rgba(16, 15, 14, 0.84);
+	color: var(--bc-ink);
+	border: 1px solid var(--bc-border-strong);
+	backdrop-filter: blur(4px);
+}
+
+.lr-stamp.is-major {
+	background: var(--bc-accent);
+	color: var(--bc-accent-fg, #fff);
+	border-color: var(--bc-accent);
+}
+
+.lr-card-price-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 11.5px;
+	margin-top: 2px;
+}
+
+.lr-price-now {
+	font-weight: 600;
+	color: var(--bc-ink);
+}
+
+.lr-price-now.is-sale {
+	color: var(--bc-accent);
+}
+
+.lr-price-old {
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+	text-decoration: line-through;
+}
+
+.lr-card-meta-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+	margin-top: 1px;
+}
+
+.lr-exp-inline {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.lr-exp-inline.is-urgent {
+	color: var(--bc-danger, #e55a5a);
+}
+
+/* ── Collapsible Single-Row Budget Optimizer (Uses Beacon's Sharp Slider!) ── */
+.lr-budget-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding: 8px 12px;
+	margin: -4px 0 12px;
+	background: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-left: 2px solid var(--bc-accent);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-budget-left {
+	display: flex;
+	align-items: center;
+	flex: 1 1 260px;
+	max-width: 360px;
+}
+
+.lr-budget-slider-host {
+	width: 100%;
+}
+
+.lr-budget-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+}
+
+.lr-budget-summary {
+	font-size: 11.5px;
+	color: var(--bc-ink-muted);
+}
+
+.beacon-root.beacon-root button.lr-budget-only-btn {
+	height: 24px;
+	min-height: 24px;
+	padding: 0 8px;
+	font-size: 11px;
+}
+
+.beacon-root.beacon-root button.lr-budget-only-btn[data-active="true"] {
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+	color: var(--bc-ink);
+}
+
+/* ── Beacon Settings -> Addons -> Lootar Native Settings Panel ────────────── */
+.lr-set-subtabs {
+	padding-top: 10px;
+	margin-bottom: 6px;
+}
+
+.lr-set-body {
+	display: flex;
+	flex-direction: column;
+}
+
+.lr-set-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding: 11px 0;
+	border-top: 1px solid var(--bc-border);
+}
+
+.lr-set-row:first-child {
+	border-top: none;
+	padding-top: 4px;
+}
+
+.lr-set-row-l {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.lr-set-row-t {
+	font-size: 12.5px;
+	font-weight: 500;
+	color: var(--bc-ink);
+}
+
+.lr-set-row-d {
+	font-size: 11.5px;
+	color: var(--bc-ink-faint);
+	margin-top: 2px;
+}
+
+.lr-set-row-r {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.lr-secret-host {
+	display: inline-flex;
+	align-items: center;
+}
+
+.lr-rules-sec {
+	padding: 11px 0;
+	border-top: 1px solid var(--bc-border);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.beacon-root.beacon-root button.lr-acc-btn {
+	width: 100%;
+	padding: 9px 12px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	text-align: left;
+	background: var(--bc-bg);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+	color: var(--bc-ink);
+	height: auto;
+	min-height: 0;
+	box-shadow: none;
+	cursor: pointer;
+	transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.beacon-root.beacon-root button.lr-acc-btn:hover {
+	border-color: var(--bc-border-strong);
+	background: var(--bc-surface-subtle);
+}
+
+.lr-acc-l {
+	min-width: 0;
+	flex: 1;
+}
+
+.lr-acc-title {
+	font-size: 12px;
+	color: var(--bc-ink);
+}
+
+.lr-rules-box {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 10px 12px;
+	background: var(--bc-bg);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-rule-row {
+	display: grid;
+	grid-template-columns: 140px 104px 1fr 26px;
+	gap: 6px;
+	align-items: center;
+}
+
+/* ── Beacon Side Inspector Price & ITAD Block (2x2 Matrix + SVG Chart) ────── */
+.lr-price-block {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.lr-pb-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.lr-pb-head-l {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 10.5px;
+	letter-spacing: 0.06em;
+	color: var(--bc-ink-faint);
+}
+
+.lr-pb-head-r {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.beacon-root.beacon-root button.lr-pb-link-btn {
+	height: 22px;
+	min-height: 22px;
+	padding: 0 7px;
+	font-size: 10.5px;
+	gap: 4px;
+}
+
+.lr-pb-matrix {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	border: 1px solid var(--bc-border);
+	background: var(--bc-surface-elevated);
+	border-radius: var(--bc-radius, 3px);
+	overflow: hidden;
+}
+
+.lr-pb-cell {
+	padding: 9px 11px;
+	border-right: 1px solid var(--bc-border);
+	border-bottom: 1px solid var(--bc-border);
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.lr-pb-cell:nth-child(2n) { border-right: none; }
+.lr-pb-cell:nth-last-child(-n+2) { border-bottom: none; }
+
+.lr-pb-lbl {
+	font-size: 9.5px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--bc-ink-faint);
+}
+
+.lr-pb-val-row {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.lr-pb-val {
+	font-size: 17px;
+	line-height: 1.15;
+	color: var(--bc-ink);
+}
+
+.lr-pb-val.is-accent {
+	color: var(--bc-accent);
+}
+
+.lr-pb-badge {
+	padding: 1px 5px;
+	font-size: 10px;
+	border-radius: 2px;
+	background: var(--bc-surface-subtle);
+	color: var(--bc-ink-muted);
+	border: 1px solid var(--bc-border);
+}
+
+.lr-pb-badge.is-accent {
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	border-color: color-mix(in srgb, var(--bc-accent) 40%, transparent);
+}
+
+.lr-pb-expiry {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px;
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+	background: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-pb-expiry[data-urgent="true"] {
+	color: var(--bc-danger, #e55a5a);
+	border-color: rgba(229, 90, 90, 0.35);
+}
+
+.lr-pb-expiry-l {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.lr-pb-chart {
+	padding: 10px 11px;
+	background: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-pb-chart-head {
+	display: flex;
+	justify-content: space-between;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--bc-ink-faint);
+	margin-bottom: 6px;
+}
+
+.lr-chart-msg {
+	font-size: 11px;
+	color: var(--bc-ink-faint);
+	padding: 14px 0;
+	text-align: center;
+}
+
+.lr-chart-foot {
+	display: flex;
+	justify-content: space-between;
+	font-size: 10px;
+	color: var(--bc-ink-faint);
+	margin-top: 4px;
+}
+
+.lr-target-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px;
+	background: var(--bc-surface-elevated);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-target-lbl {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+}
+
+.lr-target-ctrl {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.lr-target-sym {
+	font-size: 11.5px;
+	color: var(--bc-ink-faint);
+}
+
+.beacon-root input.lr-target-input {
+	width: 72px;
+	height: 24px;
+	min-height: 24px;
+	padding: 0 6px;
+	font-size: 11.5px;
+	text-align: right;
+}
+
+.lr-target-hit-pill {
+	padding: 2px 6px;
+	border-radius: 2px;
+	font-size: 10px;
+	font-weight: 600;
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
+	border: 1px solid var(--bc-accent);
+}
+
+/* ── 6 Modular Lootar Widgets inside Beacon Stats / Dashboard ─────────────── */
+.lr-w-portfolio {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	height: 100%;
+}
+
+.lr-w-sale-banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 7px 10px;
+	background: var(--bc-accent-soft);
+	border: 1px solid color-mix(in srgb, var(--bc-accent) 36%, transparent);
+	border-radius: var(--bc-radius, 3px);
+}
+
+.lr-w-sale-l {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--bc-ink);
+	font-size: 12px;
+	font-weight: 500;
+	min-width: 0;
+}
+
+.lr-w-sale-name {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lr-w-sale-cd {
+	font-size: 11px;
+	color: var(--bc-accent);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.lr-w-kpi-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.beacon-root.beacon-root button.lr-w-kpi-tile {
+	padding: 10px;
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius, 3px);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	text-align: left;
+	cursor: pointer;
+	height: auto;
+	min-height: 0;
+	box-shadow: none;
+	transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.beacon-root.beacon-root button.lr-w-kpi-tile:hover {
+	border-color: var(--bc-accent);
+	background: var(--bc-surface-elevated);
+}
+
+.lr-w-kpi-lbl {
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--bc-ink-faint);
+}
+
+.lr-w-kpi-val {
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.15;
+	color: var(--bc-ink);
+}
+
+.lr-w-kpi-tile.is-accent .lr-w-kpi-val {
+	color: var(--bc-accent);
+}
+
+.lr-w-kpi-sub {
+	font-size: 10.5px;
+	color: var(--bc-ink-muted);
+}
+
+.lr-w-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.beacon-root.beacon-root button.lr-w-pill {
+	height: 22px;
+	min-height: 22px;
+	padding: 0 8px;
+	font-size: 10.5px;
+	color: var(--bc-ink-muted);
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	border-radius: 999px;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.beacon-root.beacon-root button.lr-w-pill.is-hit,
+.beacon-root.beacon-root button.lr-w-pill:hover {
+	color: var(--bc-accent);
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+}
+
+.lr-w-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.beacon-root.beacon-root button.lr-w-row {
+	width: 100%;
+	padding: 6px 8px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	text-align: left;
+	background: transparent;
+	border: 1px solid transparent;
+	border-bottom-color: var(--bc-border);
+	border-radius: 3px;
+	height: auto;
+	min-height: 0;
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.beacon-root.beacon-root button.lr-w-row:hover {
+	background: var(--bc-surface-subtle);
+	border-color: var(--bc-border);
+}
+
+.lr-w-row-l {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.lr-w-row-title {
+	font-size: 12.5px;
+	font-family: var(--bc-font-display);
+	color: var(--bc-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lr-w-row-sub {
+	font-size: 10.5px;
+	color: var(--bc-ink-faint);
+}
+
+.lr-w-badge {
+	padding: 2px 6px;
+	border-radius: 3px;
+	font-size: 10.5px;
+	font-weight: 600;
+	color: var(--bc-ink-muted);
+	background: var(--bc-surface-subtle);
+	border: 1px solid var(--bc-border);
+	flex-shrink: 0;
+}
+
+.lr-w-badge.is-accent {
+	color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+	border-color: color-mix(in srgb, var(--bc-accent) 45%, transparent);
+}
+
+.lr-w-badge.is-urgent {
+	color: var(--bc-danger, #e55a5a);
+	background: rgba(229, 90, 90, 0.12);
+	border-color: rgba(229, 90, 90, 0.35);
+}
+
+.lr-w-foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 6px;
+}
+
+.beacon-root.beacon-root button.lr-w-foot-btn {
+	height: 22px;
+	min-height: 22px;
+	padding: 0 6px;
+	font-size: 10.5px;
+	color: var(--bc-ink-muted);
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.beacon-root.beacon-root button.lr-w-foot-btn:hover {
+	color: var(--bc-accent);
+}
+
+.lr-w-bars {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.lr-w-bar-row,
+.beacon-root.beacon-root button.lr-w-bar-row {
+	width: 100%;
+	display: grid;
+	grid-template-columns: 62px 1fr 34px;
+	align-items: center;
+	gap: 8px;
+	background: transparent;
+	border: none;
+	padding: 2px 0;
+	height: auto;
+	min-height: 0;
+	box-shadow: none;
+	text-align: left;
+}
+
+.beacon-root.beacon-root button.lr-w-bar-row.is-clickable {
+	cursor: pointer;
+	border-radius: 3px;
+	padding: 3px 4px;
+}
+
+.beacon-root.beacon-root button.lr-w-bar-row.is-clickable:hover {
+	background: var(--bc-surface-subtle);
+}
+
+.lr-w-bar-lbl {
+	font-size: 11px;
+	color: var(--bc-ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.lr-w-bar-track {
+	height: 10px;
+	background: var(--bc-surface-subtle);
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.lr-w-bar-fill {
+	height: 100%;
+	background: var(--bc-accent);
+	border-radius: 2px;
+	transition: width 0.25s ease;
+}
+
+.lr-w-bar-val {
+	font-size: 11px;
+	color: var(--bc-ink);
+	text-align: right;
+}
