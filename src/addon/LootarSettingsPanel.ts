@@ -152,6 +152,27 @@ export function renderLootarSettingsPanel(params: {
 			},
 		});
 
+		// 4b. Optional Linked Curio Stats Tab (zero hardcoding — picks from Linked Space's actual Stats tabs!)
+		const spaceStatsTabs = linkedSpace?.dashboardTabs ?? spaces.find(s => linkedSpaceIds.includes(s.id))?.dashboardTabs ?? [];
+		if (spaceStatsTabs.length > 0) {
+			const statsR = addRow(body, t('set_linked_stats_tab'), t('set_linked_stats_tab_desc'));
+			ui.createDropdown({
+				parent: statsR,
+				mono: true,
+				align: 'right',
+				value: settings.linkedStatsTabId ?? '',
+				options: [
+					{ value: '', label: t('none') },
+					...spaceStatsTabs.map(tab => ({ value: tab.id, label: tab.name })),
+				],
+				onChange: async (tabId) => {
+					settings.linkedStatsTabId = tabId || undefined;
+					await plugin.saveSettings();
+					plugin.notifyBeacon();
+				},
+			});
+		}
+
 		// 5. Collapsible Sync Filter Rules Accordion (Matches Spaces -> Extra Source Filters!)
 		const rules = settings.syncFilterRules ?? [];
 		const rulesSec = body.createDiv('lr-rules-sec');

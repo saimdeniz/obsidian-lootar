@@ -12,9 +12,7 @@ export interface ScannedGameNote {
 
 export class VaultGameScanner {
 	private app: App;
-	private cachedResult: { games: ScannedGameNote[]; discoveredKeys: string[] } | null = null;
-	private cachedFolder: string | null = null;
-	private cachedImageProp: string | null = null;
+	private cache = new Map<string, { games: ScannedGameNote[]; discoveredKeys: string[] }>();
 
 	constructor(app: App) {
 		this.app = app;
@@ -22,7 +20,7 @@ export class VaultGameScanner {
 
 	/** Invalidates scanner cache so next scan will read fresh from vault */
 	invalidateCache(): void {
-		this.cachedResult = null;
+		this.cache.clear();
 	}
 
 	/** Resolves image path (web URL, wikilink, local vault file, or Steam CDN fallback) */
@@ -81,8 +79,10 @@ export class VaultGameScanner {
 		folderPath: string = '',
 		forceRefresh: boolean = false,
 	): { games: ScannedGameNote[]; discoveredKeys: string[] } {
-		if (!forceRefresh && this.cachedResult && this.cachedFolder === folderPath && this.cachedImageProp === imageProperty) {
-			return this.cachedResult;
+		const cacheKey = `${folderPath}|${imageProperty}`;
+		if (!forceRefresh) {
+			const hit = this.cache.get(cacheKey);
+			if (hit) return hit;
 		}
 
 		let files = this.app.vault.getMarkdownFiles();
@@ -171,9 +171,8 @@ export class VaultGameScanner {
 			.sort((a, b) => a.localeCompare(b));
 
 		const result = { games, discoveredKeys };
-		this.cachedResult = result;
-		this.cachedFolder = folderPath;
-		this.cachedImageProp = imageProperty;
+		if (this.cache.size >= 8) this.cache.clear();
+		this.cache.set(cacheKey, result);
 
 		return result;
 	}

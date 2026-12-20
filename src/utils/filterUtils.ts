@@ -108,23 +108,3 @@ export function evaluateFilterRules(metadata: Record<string, unknown>, rules: Ta
 	}
 	return true;
 }
-
-/** Helper to extract unique values from records for a given frontmatter key */
-export function getUniqueValuesForProperty(records: { customMetadata: Record<string, unknown> }[], propKey: string): string[] {
-	const valuesSet = new Set<string>();
-	for (const r of records) {
-		const rawVal = r.customMetadata[propKey];
-		if (rawVal !== undefined && rawVal !== null && rawVal !== '') {
-			if (Array.isArray(rawVal)) {
-				rawVal.forEach(v => {
-					if (v !== null && v !== undefined && String(v).trim()) {
-						valuesSet.add(String(v).trim());
-					}
-				});
-			} else {
-				valuesSet.add(String(rawVal).trim());
-			}
-		}
-	}
-	return Array.from(valuesSet).sort((a, b) => a.localeCompare(b));
-}

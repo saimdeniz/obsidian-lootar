@@ -81,6 +81,8 @@ export interface SteamRadarPluginSettings {
 	dealsSortId?: string;
 	targetPrices?: Record<number, number>;
 	previousPrices?: Record<number, number>;
+	/** Optional user-chosen Curio Stats Dashboard Tab ID linked directly inside Lootar's Addon Shell. */
+	linkedStatsTabId?: string;
 }
 
 export const DEFAULT_SETTINGS: SteamRadarPluginSettings = {

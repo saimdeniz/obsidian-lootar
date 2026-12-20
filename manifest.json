@@ -1,7 +1,7 @@
 {
 	"id": "steam-radar",
 	"name": "Lootar",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"minAppVersion": "1.5.0",
 	"description": "Steam & ITAD price tracker, subscription monitor, deal alerts, and HLTB value addon for Obsidian Curio.",
 	"author": "saimdeniz",

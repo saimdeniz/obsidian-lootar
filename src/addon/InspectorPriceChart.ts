@@ -82,14 +82,15 @@ export async function renderInspectorPriceChart(params: {
 			: px + (idx / (sampled.length - 1)) * (W - px * 2);
 	const yAt = (v: number) => H - pyBot - ((v - minV) / span) * (H - pyTop - pyBot);
 
-	const svg = document.createElementNS(SVG_NS, 'svg');
+	const doc = mount.ownerDocument;
+	const svg = doc.createElementNS(SVG_NS, 'svg');
 	svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 	svg.setAttribute('width', '100%');
 	svg.setAttribute('height', String(H));
 	svg.style.display = 'block';
 
 	const atlY = yAt(atlCents);
-	const line = document.createElementNS(SVG_NS, 'line');
+	const line = doc.createElementNS(SVG_NS, 'line');
 	line.setAttribute('x1', String(px));
 	line.setAttribute('y1', atlY.toFixed(1));
 	line.setAttribute('x2', String(W - px));
@@ -100,7 +101,7 @@ export async function renderInspectorPriceChart(params: {
 	line.setAttribute('opacity', '0.55');
 	svg.appendChild(line);
 
-	const atlText = document.createElementNS(SVG_NS, 'text');
+	const atlText = doc.createElementNS(SVG_NS, 'text');
 	atlText.setAttribute('x', String(W - px));
 	atlText.setAttribute('y', String(Math.max(10, atlY - 4)));
 	atlText.setAttribute('text-anchor', 'end');
@@ -119,13 +120,13 @@ export async function renderInspectorPriceChart(params: {
 	const stepD = stepCmds.join(' ');
 	const areaD = `${stepD} L ${ptsXY[ptsXY.length - 1].x.toFixed(1)},${H - pyBot} L ${ptsXY[0].x.toFixed(1)},${H - pyBot} Z`;
 
-	const area = document.createElementNS(SVG_NS, 'path');
+	const area = doc.createElementNS(SVG_NS, 'path');
 	area.setAttribute('d', areaD);
 	area.setAttribute('fill', 'var(--bc-accent)');
 	area.setAttribute('opacity', '0.11');
 	svg.appendChild(area);
 
-	const path = document.createElementNS(SVG_NS, 'path');
+	const path = doc.createElementNS(SVG_NS, 'path');
 	path.setAttribute('d', stepD);
 	path.setAttribute('fill', 'none');
 	path.setAttribute('stroke', 'var(--bc-accent)');
@@ -134,14 +135,14 @@ export async function renderInspectorPriceChart(params: {
 
 	ptsXY.forEach(({ x, y, p }, i) => {
 		const isLast = i === ptsXY.length - 1;
-		const c = document.createElementNS(SVG_NS, 'circle');
+		const c = doc.createElementNS(SVG_NS, 'circle');
 		c.setAttribute('cx', x.toFixed(1));
 		c.setAttribute('cy', y.toFixed(1));
 		c.setAttribute('r', isLast ? '3' : '2');
 		c.setAttribute('fill', isLast ? 'var(--bc-accent)' : 'var(--bc-panel-solid)');
 		c.setAttribute('stroke', 'var(--bc-accent)');
 		c.setAttribute('stroke-width', '1.3');
-		const tip = document.createElementNS(SVG_NS, 'title');
+		const tip = doc.createElementNS(SVG_NS, 'title');
 		tip.textContent = `${p.dateStr}: ${p.formatted}${p.cut > 0 ? ` (-${p.cut}%)` : ''}`;
 		c.appendChild(tip);
 		svg.appendChild(c);

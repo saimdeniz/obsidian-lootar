@@ -6,6 +6,7 @@ export interface BeaconSpaceShape {
 	source?: { mode?: string; value?: string };
 	roles?: { coverImage?: string };
 	propertyFormats?: Record<string, { mode?: string; display?: string }>;
+	dashboardTabs?: { id: string; name: string }[];
 }
 
 export interface BeaconRecordShape {
@@ -114,7 +115,24 @@ export interface BeaconSharedUI {
 		drilldownFilter?: BeaconDrilldownFilter | null;
 		onClearDrilldown?: () => void;
 		emptyText?: string;
+		searchHost?: HTMLElement;
 	}) => () => void;
+	renderPaginationBar?: (params: {
+		parent: HTMLElement;
+		currentPage: number;
+		totalItems: number;
+		pageSize: number;
+		onPageChange: (page: number) => void;
+	}) => void;
+	attachBatchLoader?: (opts: {
+		parent: HTMLElement;
+		total: number;
+		batchSize?: number;
+		rootMargin?: string;
+		registerObserver: (obs: IntersectionObserver) => void;
+		onRenderBatch: (start: number, end: number) => void;
+	}) => void;
+	getListPaginationConfig?: () => { mode: 'scroll' | 'pagination'; pageSize: number };
 }
 
 export interface BeaconPublicAPI {
@@ -156,6 +174,7 @@ export interface BeaconPublicAPI {
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
+			renderStatsTab?: (container: HTMLElement, dashboardTabId: string) => boolean;
 		}) => (() => void) | void;
 		renderTopBarActions?: (container: HTMLElement, ctx: {
 			container: HTMLElement;
@@ -169,6 +188,7 @@ export interface BeaconPublicAPI {
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
+			renderStatsTab?: (container: HTMLElement, dashboardTabId: string) => boolean;
 		}) => (() => void) | void;
 		render: (ctx: {
 			container: HTMLElement;
@@ -182,6 +202,7 @@ export interface BeaconPublicAPI {
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
+			renderStatsTab?: (container: HTMLElement, dashboardTabId: string) => boolean;
 		}) => (() => void) | void;
 	}) => () => void;
 	registerWidgetType: (ext: {
@@ -247,5 +268,6 @@ export interface BeaconPublicAPI {
 	onThemeChange: (cb: (theme: BeaconThemeSnapshot) => void) => () => void;
 	openAddonView: (addonViewId: string, params?: Record<string, string>, drilldownFilter?: BeaconDrilldownFilter | null) => void;
 	openAddonSettings: (addonId?: string) => void;
+	openStatsTab?: (spaceId: string, dashboardTabId?: string) => void;
 	notifyDataChanged: () => void;
 }

@@ -87,6 +87,13 @@ export class PriceCacheManager {
 		}, delayMs);
 	}
 
+	/** Flushes any pending debounced write on plugin unload. */
+	async flushSave(): Promise<void> {
+		if (this.saveTimeout !== null) {
+			await this.save();
+		}
+	}
+
 	/** Saves cache immediately to separate price-cache.json */
 	async save(): Promise<void> {
 		if (this.saveTimeout !== null) {

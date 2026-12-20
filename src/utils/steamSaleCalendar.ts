@@ -1,5 +1,3 @@
-import { requestUrl } from 'obsidian';
-
 export interface SteamSaleEvent {
 	id: string;
 	name: string;
@@ -20,10 +18,6 @@ export interface UpcomingSaleResult {
 	minutesRemaining: number;
 	formattedCountdown: string;
 }
-
-// In-Memory Live SteamDB Override Store
-let liveSteamDBOverride: { name: string; date: Date } | null = null;
-let lastSteamDBFetchTime: number = 0;
 
 // EXACT Official SteamDB Major Sales Schedule (Synchronized with steamdb.info/sales/history/)
 export const OFFICIAL_STEAMDB_SALES: SteamSaleEvent[] = [
@@ -74,49 +68,7 @@ export const OFFICIAL_STEAMDB_SALES: SteamSaleEvent[] = [
 	},
 ];
 
-/** Background Live SteamDB Fetcher with Cache Throttle (Fetches every 6 hours) */
-export async function syncLiveSteamDBCalendar(force: boolean = false): Promise<void> {
-	const now = Date.now();
-	if (!force && lastSteamDBFetchTime > 0 && now - lastSteamDBFetchTime < 6 * 60 * 60 * 1000) {
-		return;
-	}
-
-	try {
-		const res = await requestUrl({
-			url: 'https://steamdb.info/sales/history/',
-			headers: {
-				'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-			},
-		});
-
-		if (res.status === 200) {
-			const html = res.text;
-			const dtMatch = html.match(/class="sales-next"[\s\S]*?datetime="([^"]+)"/i)
-				|| html.match(/Steam\s+\w+\s+Sale\s+\d{4}[\s\S]*?datetime="([^"]+)"/i);
-			const titleMatch = html.match(/When is the next major Steam sale\?[\s\S]*?<h2[^>]*>([^<]+)/i);
-
-			if (dtMatch && dtMatch[1]) {
-				const parsedDate = new Date(dtMatch[1]);
-				if (!isNaN(parsedDate.getTime())) {
-					liveSteamDBOverride = {
-						name: titleMatch ? titleMatch[1].trim() : 'Autumn Sale 2026',
-						date: parsedDate,
-					};
-				}
-			}
-		}
-	} catch (e: unknown) {
-		const err = e as { status?: number; message?: string };
-		if (err?.status !== 403) {
-			console.debug('SteamRadar | SteamDB live sync notice (using built-in schedule):', err?.message || e);
-		}
-	} finally {
-		// Throttle to avoid repeated requests on every dashboard view open
-		lastSteamDBFetchTime = now;
-	}
-}
-
-/** Evaluates current date against SteamDB Schedule & Live Overrides */
+/** Evaluates current date against Official SteamDB Schedule */
 export function getSteamSaleCountdown(now: Date = new Date()): UpcomingSaleResult {
 	// 1. Check if an official event is active right now
 	const activeEvent = OFFICIAL_STEAMDB_SALES.find(s => now >= s.exactStartDate && now <= s.exactEndDate);
@@ -138,19 +90,18 @@ export function getSteamSaleCountdown(now: Date = new Date()): UpcomingSaleResul
 		};
 	}
 
-	// 2. Find next upcoming sale event
-	let upcoming = OFFICIAL_STEAMDB_SALES
+	// 2. Find next upcoming sale event (roll forward yearly if all fixed dates have elapsed)
+	const future = OFFICIAL_STEAMDB_SALES
 		.filter(s => s.exactStartDate > now)
-		.sort((a, b) => a.exactStartDate.getTime() - b.exactStartDate.getTime())[0] || OFFICIAL_STEAMDB_SALES[0];
+		.sort((a, b) => a.exactStartDate.getTime() - b.exactStartDate.getTime());
+	const upcoming = future[0] ?? OFFICIAL_STEAMDB_SALES[0];
 
-	let startDate = upcoming.exactStartDate;
-
-	// Apply Live SteamDB HTTP Override if active
-	if (liveSteamDBOverride && liveSteamDBOverride.date > now) {
-		startDate = liveSteamDBOverride.date;
+	let startDate = new Date(upcoming.exactStartDate.getTime());
+	while (startDate <= now) {
+		startDate.setUTCFullYear(startDate.getUTCFullYear() + 1);
 	}
 
-	const diffMs = startDate.getTime() - now.getTime();
+	const diffMs = Math.max(0, startDate.getTime() - now.getTime());
 	const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 	const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
 	const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));

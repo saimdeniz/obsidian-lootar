@@ -95,21 +95,24 @@ export default class LootarPlugin extends Plugin {
 		this.beaconBridge = new BeaconBridge(this);
 		this.beaconBridge.start();
 
-		const debouncedRefresh = debounce((file?: TAbstractFile) => {
-			if (file?.path && this.settings.folderPath?.trim()) {
-				const clean = this.settings.folderPath.trim().replace(/\\/g, '/');
-				const prefix = clean.endsWith('/') ? clean : `${clean}/`;
-				if (!file.path.startsWith(prefix) && file.path !== clean) return;
-			}
+		const matchesFolder = (p?: string): boolean => {
+			if (!p || !this.settings.folderPath?.trim()) return true;
+			const clean = this.settings.folderPath.trim().replace(/\\/g, '/');
+			const prefix = clean.endsWith('/') ? clean : `${clean}/`;
+			return p.startsWith(prefix) || p === clean;
+		};
+
+		const debouncedRefresh = debounce((file?: TAbstractFile, oldPath?: string) => {
+			if (!matchesFolder(file?.path) && !matchesFolder(oldPath)) return;
 			this.scanner.invalidateCache();
 			this.notifyBeacon();
 		}, 400, true);
 
-		this.registerEvent(this.app.vault.on('modify', debouncedRefresh));
-		this.registerEvent(this.app.vault.on('create', debouncedRefresh));
-		this.registerEvent(this.app.vault.on('delete', debouncedRefresh));
-		this.registerEvent(this.app.vault.on('rename', debouncedRefresh));
-		this.registerEvent(this.app.metadataCache.on('changed', debouncedRefresh));
+		this.registerEvent(this.app.vault.on('modify', (f) => debouncedRefresh(f)));
+		this.registerEvent(this.app.vault.on('create', (f) => debouncedRefresh(f)));
+		this.registerEvent(this.app.vault.on('delete', (f) => debouncedRefresh(f)));
+		this.registerEvent(this.app.vault.on('rename', (f, oldPath) => debouncedRefresh(f, oldPath)));
+		this.registerEvent(this.app.metadataCache.on('changed', (f) => debouncedRefresh(f)));
 
 		this.app.workspace.onLayoutReady(() => {
 			this.rescheduleAutoSync();
@@ -122,6 +125,7 @@ export default class LootarPlugin extends Plugin {
 
 	onunload(): void {
 		this.beaconBridge?.dispose();
+		void this.priceCache?.flushSave?.();
 		if (this.backgroundTimer !== null) {
 			window.clearInterval(this.backgroundTimer);
 			this.backgroundTimer = null;

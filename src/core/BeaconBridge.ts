@@ -12,6 +12,7 @@ import {
 	mergeScannedGamesWithCache,
 } from './GameMetrics';
 import { renderLootarDealsHeaderActions, renderLootarDealsView } from '../addon/LootarDealsView';
+import { renderLootarOverviewView } from '../addon/LootarOverviewView';
 import { renderLootarSettingsPanel } from '../addon/LootarSettingsPanel';
 import { createLootarIndexMetrics } from '../addon/LootarMetrics';
 import { createLootarRecordFieldsExtension } from '../addon/LootarFields';
@@ -31,6 +32,8 @@ function normalizeFolder(raw: string | undefined): string {
 export class BeaconBridge {
 	private api: BeaconPublicAPI | null = null;
 	private disposers: (() => void)[] = [];
+	private extDisposers: (() => void)[] = [];
+	private currentLocale = '';
 	private apiReadyListener: ((ev: Event) => void) | null = null;
 	private activeSyncBtn: HTMLButtonElement | null = null;
 
@@ -64,11 +67,20 @@ export class BeaconBridge {
 		}
 	}
 
+	private clearExtensions(): void {
+		for (const fn of this.extDisposers) {
+			try { fn(); } catch { /* ignore cleanup error */ }
+		}
+		this.extDisposers = [];
+	}
+
 	private disconnectCurrent(): void {
+		this.clearExtensions();
 		for (const fn of this.disposers) {
 			try { fn(); } catch { /* ignore cleanup error */ }
 		}
 		this.disposers = [];
+		this.currentLocale = '';
 		this.api = null;
 		this.activeSyncBtn = null;
 	}
@@ -154,14 +166,27 @@ export class BeaconBridge {
 		this.disconnectCurrent();
 		this.api = api;
 
-		const applyTheme = (snap: BeaconThemeSnapshot) => {
-			if (snap.locale) setLocale(snap.locale);
-		};
-		applyTheme(api.getTheme());
-		this.disposers.push(api.onThemeChange(applyTheme));
+		const initialTheme = api.getTheme();
+		if (initialTheme.locale) {
+			setLocale(initialTheme.locale);
+			this.currentLocale = initialTheme.locale;
+		}
+		this.registerExtensions(api);
+
+		this.disposers.push(api.onThemeChange((snap: BeaconThemeSnapshot) => {
+			if (snap.locale && snap.locale !== this.currentLocale) {
+				this.currentLocale = snap.locale;
+				setLocale(snap.locale);
+				this.registerExtensions(api);
+			}
+		}));
+	}
+
+	private registerExtensions(api: BeaconPublicAPI): void {
+		this.clearExtensions();
 
 		// 1. Register Addon Manifest + Native Settings Panel (Beacon Settings -> Addons -> Lootar)
-		this.disposers.push(api.registerAddon({
+		this.extDisposers.push(api.registerAddon({
 			id: 'lootar',
 			name: t('app_name'),
 			version: this.plugin.manifest.version || '1.0.0',
@@ -178,7 +203,7 @@ export class BeaconBridge {
 		}));
 
 		// 2. Register `Addons -> Lootar -> Deals` Space View powered by Beacon's shared Addon Shell & Library engine
-		this.disposers.push(api.registerSpaceView({
+		this.extDisposers.push(api.registerSpaceView({
 			id: 'lootar:deals',
 			addonId: 'lootar',
 			addonName: t('app_name'),
@@ -198,10 +223,9 @@ export class BeaconBridge {
 				onBindSyncBtn: (btn) => { this.activeSyncBtn = btn; },
 			}),
 			render: (ctx) => {
-				// Auto-sync Linked Space folder for background sync
+				// Auto-sync Linked Space folder in memory (avoid disk saveSettings() inside render!)
 				if (ctx.space.source?.mode === 'folder' && ctx.space.source.value && this.plugin.settings.folderPath !== ctx.space.source.value) {
 					this.plugin.settings.folderPath = ctx.space.source.value;
-					void this.plugin.saveSettings();
 				}
 				const priceMap = this.buildPriceMap(ctx.space, ctx.records);
 				return renderLootarDealsView({
@@ -220,16 +244,68 @@ export class BeaconBridge {
 			},
 		}));
 
+		// 2b. Register `Addons -> Lootar -> Subscriptions` Space View
+		this.extDisposers.push(api.registerSpaceView({
+			id: 'lootar:overview',
+			addonId: 'lootar',
+			addonName: t('app_name'),
+			label: t('nav_subscriptions'),
+			icon: 'sparkles',
+			subtitle: t('ov_subs_catalog'),
+			matchesSpace: this.defaultMatchesSpace,
+			renderTopBarActions: (utilsContainer, ctx) => renderLootarDealsHeaderActions({
+				container: utilsContainer,
+				plugin: this.plugin,
+				ui: ctx.ui,
+				onBindSyncBtn: (btn) => { this.activeSyncBtn = btn; },
+			}),
+			render: (ctx) => {
+				const priceMap = this.buildPriceMap(ctx.space, ctx.records);
+				return renderLootarOverviewView({
+					container: ctx.container,
+					plugin: this.plugin,
+					space: ctx.space,
+					spaceRecords: ctx.records,
+					ui: ctx.ui,
+					priceMap,
+					onOpenInspector: ctx.onOpenInspector,
+					onOpenDeals: (drill) => api.openAddonView('lootar:deals', undefined, drill),
+				});
+			},
+		}));
+
+		// 2c. Optional Non-Hardcoded Stats Tab rendered INLINE inside Lootar Addon Shell!
+		this.extDisposers.push(api.registerSpaceView({
+			id: 'lootar:stats',
+			addonId: 'lootar',
+			addonName: t('app_name'),
+			label: t('nav_stats'),
+			icon: 'bar-chart-2',
+			matchesSpace: (space, records) => Boolean(this.plugin.settings.linkedStatsTabId && this.defaultMatchesSpace(space, records)),
+			render: (ctx) => {
+				const tabId = this.plugin.settings.linkedStatsTabId;
+				if (tabId && ctx.renderStatsTab && ctx.renderStatsTab(ctx.container, tabId)) {
+					return;
+				}
+				const box = ctx.container.createDiv('lr-ov-stats-redirect');
+				box.createDiv({ text: t('ov_stats_redirect_desc'), cls: 'bc-mono lr-ov-empty' });
+				const btn = box.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-accent bc-mono', text: t('ov_open_stats') });
+				btn.onclick = () => {
+					if (tabId && api.openStatsTab) api.openStatsTab(ctx.space.id, tabId);
+				};
+			},
+		}));
+
 		// 3. Register Virtual Read-Only Record Fields (unlocks ALL native Beacon Widgets & Library/Deals Filters!)
-		this.disposers.push(api.registerRecordFields(createLootarRecordFieldsExtension(this.plugin)));
+		this.extDisposers.push(api.registerRecordFields(createLootarRecordFieldsExtension(this.plugin)));
 
 		// 4. Register 7 Stats Index Strip Metrics (including Next Steam Sale countdown)
 		for (const m of createLootarIndexMetrics(this.plugin, this.getMergedRecordsForSpace)) {
-			this.disposers.push(api.registerIndexMetric(m));
+			this.extDisposers.push(api.registerIndexMetric(m));
 		}
 
 		// 5. Register Beacon Side Inspector Hero Subscription Badges (minimal brand icons, bottom-right of Hero)
-		this.disposers.push(api.registerInspectorSection({
+		this.extDisposers.push(api.registerInspectorSection({
 			id: 'lootar:sub-badges',
 			addonId: 'lootar',
 			addonName: t('app_name'),
@@ -250,7 +326,7 @@ export class BeaconBridge {
 		}));
 
 		// 6. Register Beacon Side Inspector Price & ITAD Block
-		this.disposers.push(api.registerInspectorSection({
+		this.extDisposers.push(api.registerInspectorSection({
 			id: 'lootar:price-block',
 			addonId: 'lootar',
 			addonName: t('app_name'),

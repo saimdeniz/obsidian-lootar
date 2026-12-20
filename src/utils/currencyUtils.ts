@@ -1,4 +1,5 @@
 import { requestUrl } from 'obsidian';
+import { getLocale, t } from '../i18n';
 
 export interface RegionCurrencyInfo {
 	label: string;
@@ -217,15 +218,16 @@ export interface DiscountExpiryInfo {
 export function formatDiscountExpiry(expiryMs?: number | null): DiscountExpiryInfo | null {
 	if (!expiryMs || typeof expiryMs !== 'number' || isNaN(expiryMs)) return null;
 
+	const localeTag = getLocale() === 'tr' ? 'tr-TR' : 'en-US';
 	const now = Date.now();
 	const diffMs = expiryMs - now;
 	if (diffMs <= 0) {
 		return {
-			label: 'Expired',
-			compactLabel: 'Ended',
+			label: t('exp_expired'),
+			compactLabel: t('exp_ended'),
 			urgency: 'expired',
 			diffMs,
-			fullDateStr: new Date(expiryMs).toLocaleString('en-US', {
+			fullDateStr: new Date(expiryMs).toLocaleString(localeTag, {
 				month: 'short', day: 'numeric', year: 'numeric',
 				hour: 'numeric', minute: '2-digit',
 			}),
@@ -244,24 +246,24 @@ export function formatDiscountExpiry(expiryMs?: number | null): DiscountExpiryIn
 
 	if (totalHours < 24) {
 		urgency = 'urgent';
-		label = totalHours <= 1 ? 'Ends in <1h!' : `Ends in ${totalHours}h!`;
-		compactLabel = `${Math.max(1, totalHours)}h!`;
+		label = totalHours <= 1 ? t('exp_ends_under_1h') : t('exp_ends_hours', { h: totalHours });
+		compactLabel = t('exp_compact_hours', { h: Math.max(1, totalHours) });
 	} else if (days < 2) {
 		urgency = 'warning';
-		label = `${days}d ${remainingHours}h left`;
-		compactLabel = `${days}d ${remainingHours}h`;
+		label = t('exp_days_hours_left', { d: days, h: remainingHours });
+		compactLabel = t('exp_compact_days_hours', { d: days, h: remainingHours });
 	} else if (days < 3) {
 		urgency = 'warning';
-		label = `${days}d left`;
-		compactLabel = `${days}d`;
+		label = t('exp_days_left', { d: days });
+		compactLabel = t('exp_compact_days', { d: days });
 	} else {
 		urgency = 'normal';
-		label = `${days}d left`;
-		compactLabel = `${days}d`;
+		label = t('exp_days_left', { d: days });
+		compactLabel = t('exp_compact_days', { d: days });
 	}
 
 	const dateObj = new Date(expiryMs);
-	const fullDateStr = dateObj.toLocaleString('en-US', {
+	const fullDateStr = dateObj.toLocaleString(localeTag, {
 		month: 'short',
 		day: 'numeric',
 		year: 'numeric',

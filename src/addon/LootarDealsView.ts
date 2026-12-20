@@ -108,6 +108,23 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 	container.empty();
 	const root = container.createDiv('lr-deals-view');
 
+	// ── Unified Editorial Hero Band (Matches Curio Library / History / Activity!) ──
+	let onSaleCount = 0;
+	for (const rec of steamSpaceRecords) {
+		const p = priceMap.get(rec.filePath);
+		if (p && p.discountPercent > 0) onSaleCount++;
+	}
+	const heroBand = root.createDiv('bc-page-band lr-deals-hero-band');
+	const heroL = heroBand.createDiv('bc-page-band-l');
+	heroL.createSpan('bc-page-band-bar');
+	const heroText = heroL.createDiv('bc-page-band-text');
+	heroText.createEl('h1', { text: t('nav_deals'), cls: 'bc-page-band-title' });
+	heroText.createDiv({
+		text: `${steamSpaceRecords.length} ${t('ov_games_lbl')} · ${onSaleCount} ${t('ov_on_sale_short')}`,
+		cls: 'bc-page-band-sub',
+	});
+	const heroR = heroBand.createDiv('bc-page-band-r');
+
 	const collectionHost = root.createDiv('lr-deals-collection');
 	if (!Array.isArray(settings.dealsSavedViews)) settings.dealsSavedViews = [];
 	if (!settings.dealsGlobalFilters || !Array.isArray(settings.dealsGlobalFilters.rules)) {
@@ -145,6 +162,7 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 		drilldownFilter,
 		onClearDrilldown,
 		emptyText: t('empty_filtered'),
+		searchHost: heroR,
 
 		filterVisible: (list) => {
 			let out = list.filter(rec => priceMap.has(rec.filePath));
@@ -213,6 +231,7 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 			budgetBarEl = bar;
 
 			const bLeft = bar.createDiv('lr-budget-left');
+			let sliderRaf: number | null = null;
 			const sliderHost = bLeft.createDiv('lr-budget-slider-host');
 			ui.createSlider({
 				parent: sliderHost,
@@ -224,9 +243,17 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 				formatValue: (v) => `${region.symbol}${v}`,
 				onInput: (v) => {
 					budgetDollars = v;
-					triggerRefresh();
+					if (sliderRaf !== null) return;
+					sliderRaf = window.requestAnimationFrame(() => {
+						sliderRaf = null;
+						triggerRefresh();
+					});
 				},
 				onChange: (v) => {
+					if (sliderRaf !== null) {
+						window.cancelAnimationFrame(sliderRaf);
+						sliderRaf = null;
+					}
 					budgetDollars = v;
 					triggerRefresh();
 				},
