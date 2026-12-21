@@ -8,7 +8,7 @@ import { t } from '../i18n';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * Pure-SVG ITAD historical step-line price chart rendered natively with Beacon `--bc-*` tokens.
+ * Pure-SVG ITAD historical step-line price chart rendered natively with Curio `--bc-*` tokens.
  */
 export async function renderInspectorPriceChart(params: {
 	app: App;

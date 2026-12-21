@@ -1,12 +1,12 @@
 import type LootarPlugin from '../main';
 import type { GamePriceRecord } from '../types';
 import type {
-	BeaconDrilldownFilter,
-	BeaconPropertyDescriptor,
-	BeaconRecordShape,
-	BeaconSharedUI,
-	BeaconSpaceShape,
-} from './beaconApiTypes';
+	CurioDrilldownFilter,
+	CurioPropertyDescriptor,
+	CurioRecordShape,
+	CurioSharedUI,
+	CurioSpaceShape,
+} from './curioApiTypes';
 import {
 	computePortfolioSummary,
 	formatMoneySum,
@@ -24,12 +24,12 @@ import { t } from '../i18n';
 export interface LootarDealsHeaderActionsParams {
 	container: HTMLElement;
 	plugin: LootarPlugin;
-	ui: BeaconSharedUI;
+	ui: CurioSharedUI;
 	onBindSyncBtn: (btn: HTMLButtonElement | null) => void;
 }
 
 /**
- * Renders a minimal icon-only Sync Prices button in Beacon's Top Bar right next to the Profile Avatar.
+ * Renders a minimal icon-only Sync Prices button in Curio's Top Bar right next to the Profile Avatar.
  * Hover tooltip displays both Sync action and upcoming Steam Sale countdown; icon spins while syncing.
  */
 export function renderLootarDealsHeaderActions(opts: LootarDealsHeaderActionsParams): () => void {
@@ -63,21 +63,21 @@ export interface LootarDealsViewParams {
 	container: HTMLElement;
 	studioRoot: HTMLElement;
 	plugin: LootarPlugin;
-	space: BeaconSpaceShape;
-	spaceRecords: BeaconRecordShape[];
-	schema: BeaconPropertyDescriptor[];
-	ui: BeaconSharedUI;
+	space: CurioSpaceShape;
+	spaceRecords: CurioRecordShape[];
+	schema: CurioPropertyDescriptor[];
+	ui: CurioSharedUI;
 	priceMap: Map<string, GamePriceRecord>;
-	drilldownFilter?: BeaconDrilldownFilter | null;
+	drilldownFilter?: CurioDrilldownFilter | null;
 	onClearDrilldown?: () => void;
 	onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 }
 
 /**
- * Renders `Lootar · Deals` directly on top of Beacon's shared Library engine (`api.ui.renderCollectionView`):
+ * Renders `Lootar · Deals` directly on top of Curio's shared Library engine (`api.ui.renderCollectionView`):
  * - Zero hardcoded scope tabs: starts clean with `All`, users build/save views via native `lootar.*` filters or Stats drilldown `Save as View`
- * - Exact Beacon Library inline drilldown pill & `Save as View` button
- * - Persistent 60fps draggable Budget Optimizer bar using Beacon's sharp editorial slider
+ * - Exact Curio Library inline drilldown pill & `Save as View` button
+ * - Persistent 60fps draggable Budget Optimizer bar using Curio's sharp editorial slider
  */
 export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 	const {
@@ -134,7 +134,7 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 	const unit = settings.hltbTimeUnit || 'minutes';
 	const region = REGION_CURRENCY_MAP[settings.currency || 'TR'] ?? REGION_CURRENCY_MAP['TR'];
 
-	const recomputeBudget = (records: BeaconRecordShape[]) => {
+	const recomputeBudget = (records: CurioRecordShape[]) => {
 		if (!budgetOpen) {
 			latestBudgetPickIds = new Set();
 			return { picks: [] as GamePriceRecord[], totalCents: 0 };

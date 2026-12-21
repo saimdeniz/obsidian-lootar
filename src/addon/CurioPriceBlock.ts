@@ -1,6 +1,6 @@
 import type LootarPlugin from '../main';
 import type { GamePriceRecord } from '../types';
-import type { BeaconSharedUI } from './beaconApiTypes';
+import type { CurioSharedUI } from './curioApiTypes';
 import {
 	formatRecordPrice,
 	getCostPerHourCents,
@@ -11,19 +11,19 @@ import { formatPlaytimeDuration } from '../utils/timeUtils';
 import { renderInspectorPriceChart } from './InspectorPriceChart';
 import { t } from '../i18n';
 
-export interface BeaconPriceBlockParams {
+export interface CurioPriceBlockParams {
 	container: HTMLElement;
 	plugin: LootarPlugin;
 	record: GamePriceRecord;
-	ui: BeaconSharedUI;
+	ui: CurioSharedUI;
 	onTargetPriceChanged?: () => void;
 }
 
 /**
  * Renders Lootar's crisp 2x2 Editorial Price Matrix + Deal Expiry + Live ITAD Step-Line Chart
- * + Editable Target Alert Price natively inside Beacon's Side Inspector using 100% `--bc-*` tokens.
+ * + Editable Target Alert Price natively inside Curio's Side Inspector using 100% `--bc-*` tokens.
  */
-export function renderBeaconPriceBlock(params: BeaconPriceBlockParams): () => void {
+export function renderCurioPriceBlock(params: CurioPriceBlockParams): () => void {
 	const { container, plugin, record, ui, onTargetPriceChanged } = params;
 	const { settings } = plugin;
 	let disposed = false;

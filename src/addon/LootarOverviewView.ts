@@ -1,6 +1,6 @@
 import type LootarPlugin from '../main';
 import type { GamePriceRecord } from '../types';
-import type { BeaconDrilldownFilter, BeaconRecordShape, BeaconSharedUI, BeaconSpaceShape } from './beaconApiTypes';
+import type { CurioDrilldownFilter, CurioRecordShape, CurioSharedUI, CurioSpaceShape } from './curioApiTypes';
 import { formatPrice, REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { formatLeavingDateISO, isSubscriptionLeaving, normalizeSubscriptions, renderSubscriptionBadges } from './SubscriptionIcons';
 import { t } from '../i18n';
@@ -8,12 +8,12 @@ import { t } from '../i18n';
 export interface LootarOverviewParams {
 	container: HTMLElement;
 	plugin: LootarPlugin;
-	space: BeaconSpaceShape;
-	spaceRecords: BeaconRecordShape[];
-	ui: BeaconSharedUI;
+	space: CurioSpaceShape;
+	spaceRecords: CurioRecordShape[];
+	ui: CurioSharedUI;
 	priceMap: Map<string, GamePriceRecord>;
 	onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
-	onOpenDeals: (drilldownFilter?: BeaconDrilldownFilter | null) => void;
+	onOpenDeals: (drilldownFilter?: CurioDrilldownFilter | null) => void;
 }
 
 /**
@@ -30,7 +30,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 	const coverKey = space.roles?.coverImage || plugin.settings.drilldownConfig?.imageField || 'image';
 
 	interface SubEntryItem {
-		rec: BeaconRecordShape;
+		rec: CurioRecordShape;
 		price: GamePriceRecord;
 		services: string[];
 		leavingDate: string | null;

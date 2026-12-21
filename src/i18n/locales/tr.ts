@@ -73,16 +73,16 @@ export const tr: LocaleDictionary = {
 	insp_target_ph: 'ör. 15.00',
 	insp_target_hit: 'ULAŞTI',
 
-	// Budget Optimizer & Beacon Addon
+	// Budget Optimizer & Curio Addon
 	budget_btn: 'Bütçe',
 	budget_title: 'Bütçe Optimizasyonu',
 	budget_picks: '{count} seçim · {total}',
 	budget_only_picks: 'Sadece seçilenler',
 	budget_empty: 'Bu bütçeye uyan istek listesi indirimi yok.',
 	addon_desc: 'Curio içinde Steam & ITAD fiyat takibi, hedef alarmları, indirim bitişi ve HLTB değeri.',
-	beacon_required_title: 'Curio Eklentisi Gerekli',
-	beacon_required_desc: 'Lootar saf bir Curio eklentisidir. Fırsatlar, Widget\'lar, Metrikler ve Yan Panel fiyat grafiklerini kullanmak için Curio\'yu kurup etkinleştirin.',
-	open_in_beacon_settings: 'Curio Ayarları → Eklentiler\'de Aç',
+	curio_required_title: 'Curio Eklentisi Gerekli',
+	curio_required_desc: 'Lootar saf bir Curio eklentisidir. Fırsatlar, Widget\'lar, Metrikler ve Yan Panel fiyat grafiklerini kullanmak için Curio\'yu kurup etkinleştirin.',
+	open_in_curio_settings: 'Curio Ayarları → Eklentiler\'de Aç',
 	addon_deals_sub: 'Steam & ITAD Fırsatları',
 	w_atl_deals: 'ATL Fırsatları',
 	w_atl_deals_desc: 'ITAD tarihindeki en düşük fiyata ulaşan oyunlar.',

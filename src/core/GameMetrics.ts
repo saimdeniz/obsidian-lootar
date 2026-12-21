@@ -30,7 +30,7 @@ export function isGameOwned(metadata: Record<string, unknown> | undefined): bool
 	return String(raw).trim().toLowerCase() === 'owned';
 }
 
-/** Extracts a Steam AppID from generic frontmatter fields (used by Beacon space/record matching). */
+/** Extracts a Steam AppID from generic frontmatter fields (used by Curio space/record matching). */
 export function extractSteamIdFromFields(fields: Record<string, unknown> | undefined): number | null {
 	if (!fields) return null;
 	const rawId = fields['steamId'] ?? fields['steam_appid'] ?? fields['steamAppId'] ?? fields['appId'] ?? fields['steam_id'];

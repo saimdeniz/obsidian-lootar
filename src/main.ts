@@ -6,12 +6,12 @@ import { SteamPriceFetcher } from './core/SteamPriceFetcher';
 import { ITADPriceFetcher } from './core/ITADPriceFetcher';
 import { VaultGameScanner } from './core/VaultGameScanner';
 import { SyncEngine } from './core/SyncEngine';
-import { BeaconBridge } from './core/BeaconBridge';
+import { CurioBridge } from './core/CurioBridge';
 import { setLocale, t } from './i18n';
 
 /**
  * Minimal Obsidian Settings Tab for Lootar:
- * All real configuration lives inside Beacon's `Settings -> Addons -> Lootar` panel.
+ * All real configuration lives inside Curio's `Settings -> Addons -> Lootar` panel.
  */
 class LootarSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: LootarPlugin) {
@@ -22,26 +22,26 @@ class LootarSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		if (this.plugin.beaconBridge?.isConnected()) {
+		if (this.plugin.curioBridge?.isConnected()) {
 			new Setting(containerEl)
 				.setName(t('app_name'))
 				.setDesc(t('set_native_hint'))
 				.addButton(btn => btn
-					.setButtonText(t('open_in_beacon_settings'))
+					.setButtonText(t('open_in_curio_settings'))
 					.setCta()
 					.onClick(() => {
-						this.plugin.beaconBridge.openSettingsInBeacon();
+						this.plugin.curioBridge.openSettingsInCurio();
 					}));
 		} else {
 			new Setting(containerEl)
-				.setName(t('beacon_required_title'))
-				.setDesc(t('beacon_required_desc'));
+				.setName(t('curio_required_title'))
+				.setDesc(t('curio_required_desc'));
 		}
 	}
 }
 
 /**
- * Lootar — Pure Beacon Addon (zero standalone tab, zero ribbon clutter, zero duplicated UI).
+ * Lootar — Pure Curio Addon (zero standalone tab, zero ribbon clutter, zero duplicated UI).
  * Preserves 100% of existing `data.json`, `price-cache.json`, and ITAD SecretStorage compatibility.
  */
 export default class LootarPlugin extends Plugin {
@@ -51,7 +51,7 @@ export default class LootarPlugin extends Plugin {
 	itadFetcher!: ITADPriceFetcher;
 	scanner!: VaultGameScanner;
 	syncEngine!: SyncEngine;
-	beaconBridge!: BeaconBridge;
+	curioBridge!: CurioBridge;
 	private backgroundTimer: number | null = null;
 
 	async onload(): Promise<void> {
@@ -68,8 +68,8 @@ export default class LootarPlugin extends Plugin {
 			this.itadFetcher,
 			this.priceFetcher,
 			{
-				onSyncState: (syncing, msg) => this.beaconBridge?.setSyncState(syncing, msg),
-				onFinished: () => this.notifyBeacon(),
+				onSyncState: (syncing, msg) => this.curioBridge?.setSyncState(syncing, msg),
+				onFinished: () => this.notifyCurio(),
 				saveSettings: () => this.saveSettings(),
 				savePriceCache: () => this.savePriceCache(),
 			},
@@ -91,9 +91,9 @@ export default class LootarPlugin extends Plugin {
 
 		this.addSettingTab(new LootarSettingTab(this.app, this));
 
-		// Connect immediately so Beacon registers Lootar on frame 0 (regardless of plugin load order)
-		this.beaconBridge = new BeaconBridge(this);
-		this.beaconBridge.start();
+		// Connect immediately so Curio registers Lootar on frame 0 (regardless of plugin load order)
+		this.curioBridge = new CurioBridge(this);
+		this.curioBridge.start();
 
 		const matchesFolder = (p?: string): boolean => {
 			if (!p || !this.settings.folderPath?.trim()) return true;
@@ -105,7 +105,7 @@ export default class LootarPlugin extends Plugin {
 		const debouncedRefresh = debounce((file?: TAbstractFile, oldPath?: string) => {
 			if (!matchesFolder(file?.path) && !matchesFolder(oldPath)) return;
 			this.scanner.invalidateCache();
-			this.notifyBeacon();
+			this.notifyCurio();
 		}, 400, true);
 
 		this.registerEvent(this.app.vault.on('modify', (f) => debouncedRefresh(f)));
@@ -116,15 +116,15 @@ export default class LootarPlugin extends Plugin {
 
 		this.app.workspace.onLayoutReady(() => {
 			this.rescheduleAutoSync();
-			// Re-check once layout is ready in case Beacon initialized after Lootar without firing earlier
-			if (!this.beaconBridge.isConnected()) {
-				this.beaconBridge.start();
+			// Re-check once layout is ready in case Curio initialized after Lootar without firing earlier
+			if (!this.curioBridge.isConnected()) {
+				this.curioBridge.start();
 			}
 		});
 	}
 
 	onunload(): void {
-		this.beaconBridge?.dispose();
+		this.curioBridge?.dispose();
 		void this.priceCache?.flushSave?.();
 		if (this.backgroundTimer !== null) {
 			window.clearInterval(this.backgroundTimer);
@@ -166,11 +166,11 @@ export default class LootarPlugin extends Plugin {
 		this.priceCache.clear();
 		await this.priceCache.save();
 		new Notice(t('notice_cache_cleared'));
-		this.notifyBeacon();
+		this.notifyCurio();
 	}
 
-	notifyBeacon(): void {
-		this.beaconBridge?.notifyDataChanged();
+	notifyCurio(): void {
+		this.curioBridge?.notifyDataChanged();
 	}
 
 	syncPrices(force = false): Promise<void> { return this.syncEngine.syncPrices(force); }

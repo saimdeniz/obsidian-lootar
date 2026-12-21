@@ -71,16 +71,16 @@ export const en = {
 	insp_target_ph: 'e.g. 15.00',
 	insp_target_hit: 'HIT',
 
-	// Budget Optimizer & Beacon Addon
+	// Budget Optimizer & Curio Addon
 	budget_btn: 'Budget',
 	budget_title: 'Budget Optimizer',
 	budget_picks: '{count} picks · {total}',
 	budget_only_picks: 'Picks only',
 	budget_empty: 'No wishlist deals fit this budget.',
 	addon_desc: 'Steam & ITAD price tracker, target alerts, deal expiry, and HLTB value inside Curio.',
-	beacon_required_title: 'Curio Required',
-	beacon_required_desc: 'Lootar is a Curio addon. Install and enable the Curio plugin to configure and view Deals, Widgets, Metrics, and Side Inspector price charts.',
-	open_in_beacon_settings: 'Open in Curio Settings → Addons',
+	curio_required_title: 'Curio Required',
+	curio_required_desc: 'Lootar is a Curio addon. Install and enable the Curio plugin to configure and view Deals, Widgets, Metrics, and Side Inspector price charts.',
+	open_in_curio_settings: 'Open in Curio Settings → Addons',
 	addon_deals_sub: 'Steam & ITAD Deals',
 	w_atl_deals: 'ATL Deals',
 	w_atl_deals_desc: 'Unowned games matching their ITAD all-time low.',

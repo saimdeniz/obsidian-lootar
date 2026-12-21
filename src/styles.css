@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Lootar — Pure Beacon Addon Styles (100% Beacon --bc-* Tokens, Zero Duplication)
+   Lootar — Pure Curio Addon Styles (100% Curio --bc-* Tokens, Zero Duplication)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .lr-deals-view {
@@ -16,7 +16,7 @@
 	animation: lr-spin 0.9s linear infinite;
 }
 
-/* ── Cover Stamp, Subscription Badges & Price Footer inside Beacon Cards ──── */
+/* ── Cover Stamp, Subscription Badges & Price Footer inside Curio Cards ──── */
 .lr-cover-subs {
 	position: absolute;
 	top: 6px;
@@ -183,7 +183,7 @@
 	color: var(--bc-danger, #e55a5a);
 }
 
-/* ── Collapsible Single-Row Budget Optimizer (Uses Beacon's Sharp Slider!) ── */
+/* ── Collapsible Single-Row Budget Optimizer (Uses Curio's Sharp Slider!) ── */
 .lr-budget-bar {
 	display: flex;
 	align-items: center;
@@ -221,20 +221,20 @@
 	color: var(--bc-ink-muted);
 }
 
-.beacon-root.beacon-root button.lr-budget-only-btn {
+.curio-root.curio-root button.lr-budget-only-btn {
 	height: 24px;
 	min-height: 24px;
 	padding: 0 8px;
 	font-size: 11px;
 }
 
-.beacon-root.beacon-root button.lr-budget-only-btn[data-active="true"] {
+.curio-root.curio-root button.lr-budget-only-btn[data-active="true"] {
 	border-color: var(--bc-accent);
 	background: var(--bc-accent-soft);
 	color: var(--bc-ink);
 }
 
-/* ── Beacon Settings -> Addons -> Lootar Native Settings Panel ────────────── */
+/* ── Curio Settings -> Addons -> Lootar Native Settings Panel ────────────── */
 
 .lr-set-body {
 	display: flex;
@@ -293,7 +293,7 @@
 	gap: 8px;
 }
 
-.beacon-root.beacon-root button.lr-acc-btn {
+.curio-root.curio-root button.lr-acc-btn {
 	width: 100%;
 	padding: 9px 12px;
 	display: flex;
@@ -312,7 +312,7 @@
 	transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 
-.beacon-root.beacon-root button.lr-acc-btn:hover {
+.curio-root.curio-root button.lr-acc-btn:hover {
 	border-color: var(--bc-border-strong);
 	background: var(--bc-surface-subtle);
 }
@@ -344,7 +344,7 @@
 	align-items: center;
 }
 
-/* ── Beacon Side Inspector Price & ITAD Block (2x2 Matrix + SVG Chart) ────── */
+/* ── Curio Side Inspector Price & ITAD Block (2x2 Matrix + SVG Chart) ────── */
 .lr-price-block {
 	display: flex;
 	flex-direction: column;
@@ -373,7 +373,7 @@
 	gap: 4px;
 }
 
-.beacon-root.beacon-root button.lr-pb-link-btn {
+.curio-root.curio-root button.lr-pb-link-btn {
 	height: 22px;
 	min-height: 22px;
 	padding: 0 7px;
@@ -528,7 +528,7 @@
 	color: var(--bc-ink-faint);
 }
 
-.beacon-root input.lr-target-input {
+.curio-root input.lr-target-input {
 	width: 72px;
 	height: 24px;
 	min-height: 24px;
@@ -547,7 +547,7 @@
 	border: 1px solid var(--bc-accent);
 }
 
-/* ── 6 Modular Lootar Widgets inside Beacon Stats / Dashboard ─────────────── */
+/* ── 6 Modular Lootar Widgets inside Curio Stats / Dashboard ─────────────── */
 
 /* ── Phase 7: Lootar Overview & Subscriptions View ────────────────────────── */
 .lr-ov-wrap {
@@ -596,7 +596,7 @@
 	gap: 3px;
 }
 
-.beacon-root.beacon-root button.lr-ov-alert-row {
+.curio-root.curio-root button.lr-ov-alert-row {
 	width: 100%;
 	padding: 5px 6px;
 	border: 1px solid transparent;
@@ -611,7 +611,7 @@
 	box-shadow: none;
 }
 
-.beacon-root.beacon-root button.lr-ov-alert-row:hover {
+.curio-root.curio-root button.lr-ov-alert-row:hover {
 	background: var(--bc-surface-subtle);
 	border-color: var(--bc-border);
 }
@@ -630,16 +630,16 @@
 	flex-shrink: 0;
 }
 
-.beacon-root .lr-deals-hero-band {
+.curio-root .lr-deals-hero-band {
 	margin-top: -18px;
 }
 
-.beacon-root .lr-subs-hero-band {
+.curio-root .lr-subs-hero-band {
 	margin-top: -18px;
 	margin-bottom: 0;
 }
 
-.beacon-root .lr-subs-svc-band {
+.curio-root .lr-subs-svc-band {
 	margin-top: 0;
 	margin-bottom: 0;
 	padding-top: 10px;
@@ -664,7 +664,7 @@
 	white-space: nowrap;
 }
 
-.beacon-root.beacon-root button.lr-subs-svc-pill {
+.curio-root.curio-root button.lr-subs-svc-pill {
 	height: 28px;
 	min-height: 28px;
 	padding: 0 10px;
@@ -672,14 +672,14 @@
 	border-radius: var(--bc-radius, 3px);
 }
 
-.beacon-root.beacon-root button.lr-subs-svc-pill[data-active='true'] {
+.curio-root.curio-root button.lr-subs-svc-pill[data-active='true'] {
 	color: var(--bc-accent);
 	background: var(--bc-accent-soft);
 	border-color: color-mix(in srgb, var(--bc-accent) 42%, transparent);
 	font-weight: 500;
 }
 
-.beacon-root .lr-ov-wrap .lr-subs-kpi-band {
+.curio-root .lr-ov-wrap .lr-subs-kpi-band {
 	margin-top: 0;
 	padding-top: 16px;
 }

@@ -57,7 +57,7 @@ export interface TabFilterRule {
 
 /**
  * 100% backward-compatible with v1/v2 `data.json` & `price-cache.json`.
- * Pure Beacon Addon settings: zero duplicated theme/UI chrome settings.
+ * Pure Curio Addon settings: zero duplicated theme/UI chrome settings.
  */
 export interface SteamRadarPluginSettings {
 	currency: string;
@@ -74,7 +74,7 @@ export interface SteamRadarPluginSettings {
 	locale: LocaleCode;
 	drilldownConfig?: { imageField?: string };
 
-	// Lootar v3 addon state (persisted Beacon SavedBaseViews for Deals + target/drop alerts)
+	// Lootar v3 addon state (persisted Curio SavedBaseViews for Deals + target/drop alerts)
 	dealsSavedViews?: unknown[];
 	dealsGlobalFilters?: { logic: 'and' | 'or'; rules: unknown[]; groups?: unknown[] };
 	activeDealsViewId?: string;

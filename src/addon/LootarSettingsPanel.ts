@@ -1,7 +1,7 @@
 import { Notice, SecretComponent } from 'obsidian';
 import type LootarPlugin from '../main';
 import type { TabFilterRule } from '../types';
-import type { BeaconSharedUI, BeaconSpaceShape } from './beaconApiTypes';
+import type { CurioSharedUI, CurioSpaceShape } from './curioApiTypes';
 import { REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { getItadApiSecret } from '../utils/securityUtils';
 import { t } from '../i18n';
@@ -16,16 +16,16 @@ const FILTER_OPS: { value: TabFilterRule['operator']; labelKey: Parameters<typeo
 ];
 
 /**
- * Clean, single-panel Settings body rendered inside Beacon's `Settings -> Addons -> Lootar`.
- * - No redundant Games Folder (automatically uses Beacon's Linked Spaces!)
- * - No redundant Pricing & HLTB tab (Beacon Space propertyFormats handles duration display!)
- * - Collapsible Sync Filter Rules accordion matching Beacon `Spaces -> Extra Source Filters`.
+ * Clean, single-panel Settings body rendered inside Curio's `Settings -> Addons -> Lootar`.
+ * - No redundant Games Folder (automatically uses Curio's Linked Spaces!)
+ * - No redundant Pricing & HLTB tab (Curio Space propertyFormats handles duration display!)
+ * - Collapsible Sync Filter Rules accordion matching Curio `Spaces -> Extra Source Filters`.
  */
 export function renderLootarSettingsPanel(params: {
 	container: HTMLElement;
 	plugin: LootarPlugin;
-	ui: BeaconSharedUI;
-	spaces: BeaconSpaceShape[];
+	ui: CurioSharedUI;
+	spaces: CurioSpaceShape[];
 	linkedSpaceIds: string[];
 }): void {
 	const { container, plugin, ui, spaces, linkedSpaceIds } = params;
@@ -127,7 +127,7 @@ export function renderLootarSettingsPanel(params: {
 			onChange: async (code) => {
 				settings.currency = code;
 				await plugin.saveSettings();
-				plugin.notifyBeacon();
+				plugin.notifyCurio();
 			},
 		});
 
@@ -168,7 +168,7 @@ export function renderLootarSettingsPanel(params: {
 				onChange: async (tabId) => {
 					settings.linkedStatsTabId = tabId || undefined;
 					await plugin.saveSettings();
-					plugin.notifyBeacon();
+					plugin.notifyCurio();
 				},
 			});
 		}

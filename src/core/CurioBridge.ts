@@ -1,11 +1,11 @@
 import type LootarPlugin from '../main';
 import type { GamePriceRecord } from '../types';
 import type {
-	BeaconPublicAPI,
-	BeaconRecordShape,
-	BeaconSpaceShape,
-	BeaconThemeSnapshot,
-} from '../addon/beaconApiTypes';
+	CurioPublicAPI,
+	CurioRecordShape,
+	CurioSpaceShape,
+	CurioThemeSnapshot,
+} from '../addon/curioApiTypes';
 import {
 	extractSteamIdFromFields,
 	isGameOwned,
@@ -16,7 +16,7 @@ import { renderLootarOverviewView } from '../addon/LootarOverviewView';
 import { renderLootarSettingsPanel } from '../addon/LootarSettingsPanel';
 import { createLootarIndexMetrics } from '../addon/LootarMetrics';
 import { createLootarRecordFieldsExtension } from '../addon/LootarFields';
-import { renderBeaconPriceBlock } from '../addon/BeaconPriceBlock';
+import { renderCurioPriceBlock } from '../addon/CurioPriceBlock';
 import { renderSubscriptionBadges } from '../addon/SubscriptionIcons';
 import { setLocale, t } from '../i18n';
 
@@ -25,12 +25,12 @@ function normalizeFolder(raw: string | undefined): string {
 }
 
 /**
- * Pure Beacon Addon Bridge for Lootar.
- * Handles both plugin load orders (Beacon first or Lootar first via `beacon:api-ready`),
- * delegates Space linking & enable/disable to Beacon's Settings -> Addons tab, and cleans up cleanly on unload.
+ * Pure Curio Addon Bridge for Lootar.
+ * Handles both plugin load orders (Curio first or Lootar first via `curio:api-ready`),
+ * delegates Space linking & enable/disable to Curio's Settings -> Addons tab, and cleans up cleanly on unload.
  */
-export class BeaconBridge {
-	private api: BeaconPublicAPI | null = null;
+export class CurioBridge {
+	private api: CurioPublicAPI | null = null;
 	private disposers: (() => void)[] = [];
 	private extDisposers: (() => void)[] = [];
 	private currentLocale = '';
@@ -43,25 +43,24 @@ export class BeaconBridge {
 		return Boolean(this.api);
 	}
 
-	openSettingsInBeacon(): boolean {
+	openSettingsInCurio(): boolean {
 		if (!this.api) return false;
 		this.api.openAddonSettings('lootar');
 		return true;
 	}
 
 	start(): void {
-		// Always keep the listener active so toggling Beacon OFF -> ON reconnects Lootar automatically!
+		// Always keep the listener active so toggling Curio OFF -> ON reconnects Lootar automatically!
 		if (!this.apiReadyListener) {
 			this.apiReadyListener = (ev: Event) => {
-				const detail = (ev as CustomEvent<BeaconPublicAPI>).detail;
+				const detail = (ev as CustomEvent<CurioPublicAPI>).detail;
 				if (detail && typeof detail.registerAddon === 'function') {
 					this.connect(detail);
 				}
 			};
 			window.addEventListener('curio:api-ready', this.apiReadyListener);
-			window.addEventListener('beacon:api-ready', this.apiReadyListener);
 		}
-		const existing = this.findBeaconApi();
+		const existing = this.findCurioApi();
 		if (existing) {
 			this.connect(existing);
 		}
@@ -88,7 +87,6 @@ export class BeaconBridge {
 	dispose(): void {
 		if (this.apiReadyListener) {
 			window.removeEventListener('curio:api-ready', this.apiReadyListener);
-			window.removeEventListener('beacon:api-ready', this.apiReadyListener);
 			this.apiReadyListener = null;
 		}
 		this.disconnectCurrent();
@@ -106,12 +104,12 @@ export class BeaconBridge {
 		this.activeSyncBtn.setAttribute('aria-label', tip);
 	}
 
-	private findBeaconApi(): BeaconPublicAPI | null {
+	private findCurioApi(): CurioPublicAPI | null {
 		const plugins = (this.plugin.app as unknown as {
-			plugins?: { plugins?: Record<string, { api?: BeaconPublicAPI }> };
+			plugins?: { plugins?: Record<string, { api?: CurioPublicAPI }> };
 		}).plugins?.plugins;
 		if (!plugins) return null;
-		const direct = plugins['curio']?.api ?? plugins['beacon-studio']?.api ?? plugins['obsidian-beacon']?.api;
+		const direct = plugins['curio']?.api;
 		if (direct && typeof direct.registerAddon === 'function') return direct;
 		for (const inst of Object.values(plugins)) {
 			if (inst?.api && typeof inst.api.registerAddon === 'function') return inst.api;
@@ -119,7 +117,7 @@ export class BeaconBridge {
 		return null;
 	}
 
-	private getMergedRecordsForSpace = (space: BeaconSpaceShape, spaceRecords: BeaconRecordShape[]): GamePriceRecord[] => {
+	private getMergedRecordsForSpace = (space: CurioSpaceShape, spaceRecords: CurioRecordShape[]): GamePriceRecord[] => {
 		const s = this.plugin.settings;
 		const folder = space.source?.mode === 'folder' && space.source.value
 			? space.source.value
@@ -137,7 +135,7 @@ export class BeaconBridge {
 		return merged;
 	};
 
-	private buildPriceMap(space: BeaconSpaceShape, spaceRecords: BeaconRecordShape[]): Map<string, GamePriceRecord> {
+	private buildPriceMap(space: CurioSpaceShape, spaceRecords: CurioRecordShape[]): Map<string, GamePriceRecord> {
 		const map = new Map<string, GamePriceRecord>();
 		for (const rec of this.getMergedRecordsForSpace(space, spaceRecords)) {
 			if (rec.filePath) map.set(rec.filePath, rec);
@@ -145,7 +143,7 @@ export class BeaconBridge {
 		return map;
 	}
 
-	private defaultMatchesSpace = (space: BeaconSpaceShape, records: BeaconRecordShape[]): boolean => {
+	private defaultMatchesSpace = (space: CurioSpaceShape, records: CurioRecordShape[]): boolean => {
 		const lootarFolder = normalizeFolder(this.plugin.settings.folderPath);
 		if (lootarFolder && space.source?.mode === 'folder') {
 			const spFolder = normalizeFolder(space.source.value);
@@ -161,7 +159,7 @@ export class BeaconBridge {
 		return false;
 	};
 
-	private connect(api: BeaconPublicAPI): void {
+	private connect(api: CurioPublicAPI): void {
 		if (this.api === api) return;
 		this.disconnectCurrent();
 		this.api = api;
@@ -173,7 +171,7 @@ export class BeaconBridge {
 		}
 		this.registerExtensions(api);
 
-		this.disposers.push(api.onThemeChange((snap: BeaconThemeSnapshot) => {
+		this.disposers.push(api.onThemeChange((snap: CurioThemeSnapshot) => {
 			if (snap.locale && snap.locale !== this.currentLocale) {
 				this.currentLocale = snap.locale;
 				setLocale(snap.locale);
@@ -182,10 +180,10 @@ export class BeaconBridge {
 		}));
 	}
 
-	private registerExtensions(api: BeaconPublicAPI): void {
+	private registerExtensions(api: CurioPublicAPI): void {
 		this.clearExtensions();
 
-		// 1. Register Addon Manifest + Native Settings Panel (Beacon Settings -> Addons -> Lootar)
+		// 1. Register Addon Manifest + Native Settings Panel (Curio Settings -> Addons -> Lootar)
 		this.extDisposers.push(api.registerAddon({
 			id: 'lootar',
 			name: t('app_name'),
@@ -202,7 +200,7 @@ export class BeaconBridge {
 			},
 		}));
 
-		// 2. Register `Addons -> Lootar -> Deals` Space View powered by Beacon's shared Addon Shell & Library engine
+		// 2. Register `Addons -> Lootar -> Deals` Space View powered by Curio's shared Addon Shell & Library engine
 		this.extDisposers.push(api.registerSpaceView({
 			id: 'lootar:deals',
 			addonId: 'lootar',
@@ -296,7 +294,7 @@ export class BeaconBridge {
 			},
 		}));
 
-		// 3. Register Virtual Read-Only Record Fields (unlocks ALL native Beacon Widgets & Library/Deals Filters!)
+		// 3. Register Virtual Read-Only Record Fields (unlocks ALL native Curio Widgets & Library/Deals Filters!)
 		this.extDisposers.push(api.registerRecordFields(createLootarRecordFieldsExtension(this.plugin)));
 
 		// 4. Register 7 Stats Index Strip Metrics (including Next Steam Sale countdown)
@@ -304,7 +302,7 @@ export class BeaconBridge {
 			this.extDisposers.push(api.registerIndexMetric(m));
 		}
 
-		// 5. Register Beacon Side Inspector Hero Subscription Badges (minimal brand icons, bottom-right of Hero)
+		// 5. Register Curio Side Inspector Hero Subscription Badges (minimal brand icons, bottom-right of Hero)
 		this.extDisposers.push(api.registerInspectorSection({
 			id: 'lootar:sub-badges',
 			addonId: 'lootar',
@@ -325,7 +323,7 @@ export class BeaconBridge {
 			},
 		}));
 
-		// 6. Register Beacon Side Inspector Price & ITAD Block
+		// 6. Register Curio Side Inspector Price & ITAD Block
 		this.extDisposers.push(api.registerInspectorSection({
 			id: 'lootar:price-block',
 			addonId: 'lootar',
@@ -359,7 +357,7 @@ export class BeaconBridge {
 						customMetadata: ctx.record.fields,
 					};
 
-				return renderBeaconPriceBlock({
+				return renderCurioPriceBlock({
 					container: ctx.container,
 					plugin: this.plugin,
 					record: rec,

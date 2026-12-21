@@ -1,6 +1,6 @@
 import type { LocaleCode } from '../types';
 
-export interface BeaconSpaceShape {
+export interface CurioSpaceShape {
 	id: string;
 	name: string;
 	source?: { mode?: string; value?: string };
@@ -9,38 +9,38 @@ export interface BeaconSpaceShape {
 	dashboardTabs?: { id: string; name: string }[];
 }
 
-export interface BeaconRecordShape {
+export interface CurioRecordShape {
 	filePath: string;
 	basename: string;
 	title: string;
 	fields: Record<string, unknown>;
 }
 
-export interface BeaconPropertyDescriptor {
+export interface CurioPropertyDescriptor {
 	key: string;
 	type: 'text' | 'number' | 'date' | 'boolean' | 'list';
 	kind: 'note' | 'file' | 'formula';
 }
 
-export interface BeaconDrilldownRule {
+export interface CurioDrilldownRule {
 	id: string;
 	property: string;
 	operator: string;
 	value: string;
 }
 
-export interface BeaconDrilldownFilter {
-	rules: BeaconDrilldownRule[];
+export interface CurioDrilldownFilter {
+	rules: CurioDrilldownRule[];
 	label?: string;
 }
 
-export interface BeaconThemeSnapshot {
+export interface CurioThemeSnapshot {
 	mode: 'dark' | 'light';
 	accentHex: string;
 	locale: LocaleCode;
 }
 
-export interface BeaconSharedUI {
+export interface CurioSharedUI {
 	createDropdown: <T extends string = string>(opts: {
 		parent: HTMLElement;
 		value: T;
@@ -89,9 +89,9 @@ export interface BeaconSharedUI {
 	renderCollectionView: (opts: {
 		container: HTMLElement;
 		studioRoot: HTMLElement;
-		space: BeaconSpaceShape;
-		records: BeaconRecordShape[];
-		schema: BeaconPropertyDescriptor[];
+		space: CurioSpaceShape;
+		records: CurioRecordShape[];
+		schema: CurioPropertyDescriptor[];
 		savedViews: unknown[];
 		globalFilters?: { logic: 'and' | 'or'; rules: unknown[]; groups?: unknown[] };
 		activeViewId?: string;
@@ -101,18 +101,18 @@ export interface BeaconSharedUI {
 		scopes?: { value: string; label: string }[];
 		activeScope?: string;
 		onScopeChange?: (scope: string) => void;
-		filterVisible?: (records: BeaconRecordShape[]) => BeaconRecordShape[];
-		extraSorts?: { id: string; label: string; compare: (a: BeaconRecordShape, b: BeaconRecordShape) => number }[];
+		filterVisible?: (records: CurioRecordShape[]) => CurioRecordShape[];
+		extraSorts?: { id: string; label: string; compare: (a: CurioRecordShape, b: CurioRecordShape) => number }[];
 		activeExtraSortId?: string;
 		onExtraSortChange?: (id: string) => void;
-		extraMetaText?: (visible: BeaconRecordShape[]) => string;
+		extraMetaText?: (visible: CurioRecordShape[]) => string;
 		renderToolbarActions?: (rightEl: HTMLElement, triggerRefresh: () => void) => void;
-		mountBelowToolbar?: (hostEl: HTMLElement, triggerRefresh: () => void) => ((visible: BeaconRecordShape[]) => void) | void;
-		renderCardOverlay?: (mediaEl: HTMLElement, rec: BeaconRecordShape) => void;
-		isCardHighlighted?: (rec: BeaconRecordShape) => boolean;
-		renderCardFooter?: (bodyEl: HTMLElement, rec: BeaconRecordShape) => void;
-		extraTableColumns?: { id: string; label: string; numeric?: boolean; render: (td: HTMLElement, rec: BeaconRecordShape) => void }[];
-		drilldownFilter?: BeaconDrilldownFilter | null;
+		mountBelowToolbar?: (hostEl: HTMLElement, triggerRefresh: () => void) => ((visible: CurioRecordShape[]) => void) | void;
+		renderCardOverlay?: (mediaEl: HTMLElement, rec: CurioRecordShape) => void;
+		isCardHighlighted?: (rec: CurioRecordShape) => boolean;
+		renderCardFooter?: (bodyEl: HTMLElement, rec: CurioRecordShape) => void;
+		extraTableColumns?: { id: string; label: string; numeric?: boolean; render: (td: HTMLElement, rec: CurioRecordShape) => void }[];
+		drilldownFilter?: CurioDrilldownFilter | null;
 		onClearDrilldown?: () => void;
 		emptyText?: string;
 		searchHost?: HTMLElement;
@@ -135,9 +135,9 @@ export interface BeaconSharedUI {
 	getListPaginationConfig?: () => { mode: 'scroll' | 'pagination'; pageSize: number };
 }
 
-export interface BeaconPublicAPI {
+export interface CurioPublicAPI {
 	readonly version: number;
-	readonly ui: BeaconSharedUI;
+	readonly ui: CurioSharedUI;
 	registerAddon: (manifest: {
 		id: string;
 		name: string;
@@ -145,11 +145,11 @@ export interface BeaconPublicAPI {
 		description: string;
 		icon?: string;
 		getStatusText?: () => string;
-		defaultMatchesSpace?: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => boolean;
+		defaultMatchesSpace?: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
 		renderSettings?: (ctx: {
 			container: HTMLElement;
-			ui: BeaconSharedUI;
-			spaces: BeaconSpaceShape[];
+			ui: CurioSharedUI;
+			spaces: CurioSpaceShape[];
 			linkedSpaceIds: string[];
 		}) => (() => void) | void;
 	}) => () => void;
@@ -160,17 +160,17 @@ export interface BeaconPublicAPI {
 		label: string;
 		icon: string;
 		subtitle?: string;
-		getBadge?: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => string | null;
-		matchesSpace: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => boolean;
+		getBadge?: (space: CurioSpaceShape, records: CurioRecordShape[]) => string | null;
+		matchesSpace: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
 		renderHeaderActions?: (container: HTMLElement, ctx: {
 			container: HTMLElement;
 			studioRoot: HTMLElement;
-			space: BeaconSpaceShape;
-			records: BeaconRecordShape[];
-			schema: BeaconPropertyDescriptor[];
-			ui: BeaconSharedUI;
+			space: CurioSpaceShape;
+			records: CurioRecordShape[];
+			schema: CurioPropertyDescriptor[];
+			ui: CurioSharedUI;
 			params?: Record<string, string>;
-			drilldownFilter?: BeaconDrilldownFilter | null;
+			drilldownFilter?: CurioDrilldownFilter | null;
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
@@ -179,12 +179,12 @@ export interface BeaconPublicAPI {
 		renderTopBarActions?: (container: HTMLElement, ctx: {
 			container: HTMLElement;
 			studioRoot: HTMLElement;
-			space: BeaconSpaceShape;
-			records: BeaconRecordShape[];
-			schema: BeaconPropertyDescriptor[];
-			ui: BeaconSharedUI;
+			space: CurioSpaceShape;
+			records: CurioRecordShape[];
+			schema: CurioPropertyDescriptor[];
+			ui: CurioSharedUI;
 			params?: Record<string, string>;
-			drilldownFilter?: BeaconDrilldownFilter | null;
+			drilldownFilter?: CurioDrilldownFilter | null;
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
@@ -193,12 +193,12 @@ export interface BeaconPublicAPI {
 		render: (ctx: {
 			container: HTMLElement;
 			studioRoot: HTMLElement;
-			space: BeaconSpaceShape;
-			records: BeaconRecordShape[];
-			schema: BeaconPropertyDescriptor[];
-			ui: BeaconSharedUI;
+			space: CurioSpaceShape;
+			records: CurioRecordShape[];
+			schema: CurioPropertyDescriptor[];
+			ui: CurioSharedUI;
 			params?: Record<string, string>;
-			drilldownFilter?: BeaconDrilldownFilter | null;
+			drilldownFilter?: CurioDrilldownFilter | null;
 			onClearDrilldown: () => void;
 			onOpenInspector: (filePath: string, poolPaths?: string[]) => void;
 			onOpenAddonSettings: (addonId?: string) => void;
@@ -215,11 +215,11 @@ export interface BeaconPublicAPI {
 		allowedSpans: (4 | 6 | 8 | 12)[];
 		defaultSpan: 4 | 6 | 8 | 12;
 		heightTier: 'compact' | 'standard';
-		matchesSpace: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => boolean;
+		matchesSpace: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
 		render: (ctx: {
 			container: HTMLElement;
-			space: BeaconSpaceShape;
-			records: BeaconRecordShape[];
+			space: CurioSpaceShape;
+			records: CurioRecordShape[];
 			onOpenInspector?: (filePath: string) => void;
 			onNavigateAddonView?: (addonViewId: string, params?: Record<string, string>) => void;
 		}) => void;
@@ -231,15 +231,15 @@ export interface BeaconPublicAPI {
 		label: string;
 		description: string;
 		icon?: string;
-		matchesSpace?: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => boolean;
-		compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+		matchesSpace?: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
+		compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 			display: string;
 			sub?: string;
 			accent?: boolean;
 		};
 		onClick?: (ctx: {
-			space: BeaconSpaceShape;
-			openAddonView: (addonViewId: string, params?: Record<string, string>, drilldownFilter?: BeaconDrilldownFilter | null) => void;
+			space: CurioSpaceShape;
+			openAddonView: (addonViewId: string, params?: Record<string, string>, drilldownFilter?: CurioDrilldownFilter | null) => void;
 		}) => void;
 	}) => () => void;
 	registerInspectorSection: (ext: {
@@ -247,12 +247,12 @@ export interface BeaconPublicAPI {
 		addonId: string;
 		addonName: string;
 		slot?: 'body' | 'hero';
-		matchesRecord: (record: BeaconRecordShape, space: BeaconSpaceShape) => boolean;
+		matchesRecord: (record: CurioRecordShape, space: CurioSpaceShape) => boolean;
 		render: (ctx: {
 			container: HTMLElement;
-			record: BeaconRecordShape;
-			space: BeaconSpaceShape;
-			ui: BeaconSharedUI;
+			record: CurioRecordShape;
+			space: CurioSpaceShape;
+			ui: CurioSharedUI;
 			onRecordMutated: () => void;
 		}) => (() => void) | void;
 	}) => () => void;
@@ -261,12 +261,12 @@ export interface BeaconPublicAPI {
 		addonId: string;
 		addonName: string;
 		fields: { key: string; type: 'text' | 'number' | 'date' | 'boolean' | 'list'; label?: string }[];
-		matchesSpace?: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => boolean;
-		resolve: (record: BeaconRecordShape, space: BeaconSpaceShape) => Record<string, unknown> | null;
+		matchesSpace?: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
+		resolve: (record: CurioRecordShape, space: CurioSpaceShape) => Record<string, unknown> | null;
 	}) => () => void;
-	getTheme: () => BeaconThemeSnapshot;
-	onThemeChange: (cb: (theme: BeaconThemeSnapshot) => void) => () => void;
-	openAddonView: (addonViewId: string, params?: Record<string, string>, drilldownFilter?: BeaconDrilldownFilter | null) => void;
+	getTheme: () => CurioThemeSnapshot;
+	onThemeChange: (cb: (theme: CurioThemeSnapshot) => void) => () => void;
+	openAddonView: (addonViewId: string, params?: Record<string, string>, drilldownFilter?: CurioDrilldownFilter | null) => void;
 	openAddonSettings: (addonId?: string) => void;
 	openStatsTab?: (spaceId: string, dashboardTabId?: string) => void;
 	notifyDataChanged: () => void;

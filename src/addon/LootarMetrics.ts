@@ -1,6 +1,6 @@
 import type LootarPlugin from '../main';
 import type { GamePriceRecord } from '../types';
-import type { BeaconDrilldownFilter, BeaconRecordShape, BeaconSpaceShape } from './beaconApiTypes';
+import type { CurioDrilldownFilter, CurioRecordShape, CurioSpaceShape } from './curioApiTypes';
 import {
 	computePortfolioSummary,
 	formatMoneySum,
@@ -14,12 +14,12 @@ import { t } from '../i18n';
 const LOOTAR_DEALS_VIEW_ID = 'lootar:deals';
 
 type MetricClickCtx = {
-	openAddonView: (id: string, params?: Record<string, string>, drill?: BeaconDrilldownFilter | null) => void;
+	openAddonView: (id: string, params?: Record<string, string>, drill?: CurioDrilldownFilter | null) => void;
 };
 
 export function createLootarIndexMetrics(
 	plugin: LootarPlugin,
-	getRecordsForSpace: (space: BeaconSpaceShape, records: BeaconRecordShape[]) => GamePriceRecord[],
+	getRecordsForSpace: (space: CurioSpaceShape, records: CurioRecordShape[]) => GamePriceRecord[],
 ) {
 	const addonId = 'lootar';
 	const addonName = t('app_name');
@@ -59,7 +59,7 @@ export function createLootarIndexMetrics(
 			label: t('ix_on_sale'),
 			description: t('w_on_sale_desc'),
 			icon: 'tag',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const sum = computePortfolioSummary(recs, plugin.settings);
 				return {
@@ -82,7 +82,7 @@ export function createLootarIndexMetrics(
 			label: t('ix_sale_cost'),
 			description: t('w_basket_desc'),
 			icon: 'shopping-bag',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const sum = computePortfolioSummary(recs, plugin.settings);
 				return {
@@ -101,7 +101,7 @@ export function createLootarIndexMetrics(
 			label: t('ix_savings'),
 			description: t('w_savings_desc'),
 			icon: 'percent',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const sum = computePortfolioSummary(recs, plugin.settings);
 				return {
@@ -124,7 +124,7 @@ export function createLootarIndexMetrics(
 			label: t('w_atl_deals'),
 			description: t('w_atl_deals_desc'),
 			icon: 'flame',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const sum = computePortfolioSummary(recs, plugin.settings);
 				return {
@@ -147,7 +147,7 @@ export function createLootarIndexMetrics(
 			label: t('scope_target'),
 			description: t('w_target_desc'),
 			icon: 'bell',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const hits = recs.filter(r => isTargetPriceHit(r, plugin.settings.targetPrices)).length;
 				const configured = Object.keys(plugin.settings.targetPrices ?? {}).length;
@@ -171,7 +171,7 @@ export function createLootarIndexMetrics(
 			label: t('w_drops_label'),
 			description: t('w_drops_desc'),
 			icon: 'trending-down',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const drops = recs.filter(r => isNewPriceDrop(r, plugin.settings.previousPrices)).length;
 				return {
@@ -194,7 +194,7 @@ export function createLootarIndexMetrics(
 			label: t('ix_in_subs'),
 			description: t('ix_in_subs_desc'),
 			icon: 'layers',
-			compute: (ctx: { space: BeaconSpaceShape; records: BeaconRecordShape[] }) => {
+			compute: (ctx: { space: CurioSpaceShape; records: CurioRecordShape[] }) => {
 				const recs = getRecordsForSpace(ctx.space, ctx.records);
 				const now = Date.now();
 				let inSubCount = 0;

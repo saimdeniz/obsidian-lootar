@@ -7,7 +7,7 @@
 ## Requirements
 
 - **Obsidian** `v1.5.0+`
-- [**Curio**](https://github.com/saimdeniz/obsidian-curio) (`beacon-studio` `v1.0.2+`) enabled in your Vault
+- [**Curio**](https://github.com/saimdeniz/obsidian-curio) (`curio` `v1.0.7+`) enabled in your Vault
 - Markdown game notes containing a `steamId` or `steamUrl` frontmatter property
 - *(Optional, recommended)* A free [IsThereAnyDeal API Key](https://isthereanydeal.com/apps/my/) for fast 200-game batch syncing, historic lows, price history charts, and subscription tracking (falls back automatically to the public Steam Store API when unset)
 

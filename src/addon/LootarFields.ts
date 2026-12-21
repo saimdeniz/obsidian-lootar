@@ -1,5 +1,5 @@
 import type LootarPlugin from '../main';
-import type { BeaconRecordShape, BeaconSpaceShape } from './beaconApiTypes';
+import type { CurioRecordShape, CurioSpaceShape } from './curioApiTypes';
 import {
 	extractSteamIdFromFields,
 	getCostPerHourCents,
@@ -11,7 +11,7 @@ import {
 import { formatLeavingDateISO, isSubscriptionLeaving, normalizeSubscriptions } from './SubscriptionIcons';
 import { t } from '../i18n';
 
-function resolveHltbUnit(space: BeaconSpaceShape, fallback: 'minutes' | 'hours'): 'minutes' | 'hours' {
+function resolveHltbUnit(space: CurioSpaceShape, fallback: 'minutes' | 'hours'): 'minutes' | 'hours' {
 	const fmt = space.propertyFormats?.['hltbMain'] ?? space.propertyFormats?.['hltbMainExtra'];
 	if (fmt?.mode === 'duration_min') return 'minutes';
 	return fallback;
@@ -50,7 +50,7 @@ export function createLootarRecordFieldsExtension(plugin: LootarPlugin) {
 			{ key: 'lootar.subLeaving',     type: 'boolean' as const },
 			{ key: 'lootar.subLeavingDate', type: 'date' as const },
 		],
-		resolve: (rec: BeaconRecordShape, space: BeaconSpaceShape): Record<string, unknown> | null => {
+		resolve: (rec: CurioRecordShape, space: CurioSpaceShape): Record<string, unknown> | null => {
 			const steamId = extractSteamIdFromFields(rec.fields);
 			if (steamId === null) return null;
 			const cached = plugin.priceCache.get(steamId);
