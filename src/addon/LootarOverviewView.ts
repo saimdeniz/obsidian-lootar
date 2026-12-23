@@ -116,9 +116,6 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 			btn.dataset.active = 'false';
 			btn.dataset.signal = 'false';
 			btn.createSpan({ text: svc.name });
-			if (svc.leavingCount > 0) {
-				btn.createSpan({ text: `· ${svc.leavingCount}!`, cls: 'lr-ov-svc-warn bc-mono' });
-			}
 			svcBtns.set(svc.name, btn);
 		}
 

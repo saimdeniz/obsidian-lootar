@@ -699,11 +699,6 @@
 	width: 220px;
 }
 
-.lr-ov-svc-warn {
-	font-size: 9.5px;
-	color: #e54b64;
-}
-
 .lr-ov-sub-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));

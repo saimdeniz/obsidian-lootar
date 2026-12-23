@@ -31,33 +31,6 @@ export function renderCurioPriceBlock(params: CurioPriceBlockParams): () => void
 	container.empty();
 	const wrap = container.createDiv('lr-price-block');
 
-	// Quiet header bar: LOOTAR · STEAM & ITAD + external Steam / ITAD link buttons
-	const head = wrap.createDiv('lr-pb-head');
-	const headLeft = head.createDiv('lr-pb-head-l');
-	ui.createIcon(headLeft, 'tag', 11);
-	headLeft.createSpan({ text: `${t('app_name').toUpperCase()} · STEAM & ITAD`, cls: 'bc-mono' });
-
-	const headLinks = head.createDiv('lr-pb-head-r');
-	const steamUrl = record.steamUrl || `https://store.steampowered.com/app/${record.steamId}`;
-	if (/^(https?|steam):\/\//i.test(steamUrl)) {
-		const sb = headLinks.createEl('button', {
-			type: 'button',
-			cls: 'bc-btn bc-mono lr-pb-link-btn',
-			attr: { title: t('insp_steam') },
-		});
-		ui.createIcon(sb, 'external-link', 11);
-		sb.createSpan({ text: t('insp_steam') });
-		sb.onclick = () => window.open(steamUrl, '_blank');
-	}
-	const ib = headLinks.createEl('button', {
-		type: 'button',
-		cls: 'bc-btn bc-mono lr-pb-link-btn',
-		attr: { title: t('insp_itad') },
-	});
-	ui.createIcon(ib, 'compass', 11);
-	ib.createSpan({ text: t('insp_itad') });
-	ib.onclick = () => window.open(`https://isthereanydeal.com/app/${record.steamId}/`, '_blank');
-
 	// Crisp 2x2 Editorial Pricing Matrix
 	const matrix = wrap.createDiv('lr-pb-matrix');
 	const addCell = (lbl: string, val: string, badge?: string, accent = false) => {

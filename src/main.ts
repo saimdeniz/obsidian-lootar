@@ -53,6 +53,10 @@ export default class LootarPlugin extends Plugin {
 	syncEngine!: SyncEngine;
 	curioBridge!: CurioBridge;
 	private backgroundTimer: number | null = null;
+	private startupSyncTimer: number | null = null;
+	private priceCacheReady: Promise<void> = Promise.resolve();
+	private priceCacheLoaded = false;
+	private legacyPriceCacheRaw: Record<string, unknown> | undefined;
 
 	async onload(): Promise<void> {
 		this.priceCache = new PriceCacheManager(this.app);
@@ -115,17 +119,41 @@ export default class LootarPlugin extends Plugin {
 		this.registerEvent(this.app.metadataCache.on('changed', (f) => debouncedRefresh(f)));
 
 		this.app.workspace.onLayoutReady(() => {
-			this.rescheduleAutoSync();
+			// Load multi-MB price-cache.json asynchronously AFTER Obsidian finishes plugin startup
+			// so Lootar never blocks "Loading plugins..." on cold boot!
+			if (!this.priceCacheLoaded) {
+				this.priceCacheLoaded = true;
+				const legacyRaw = this.legacyPriceCacheRaw;
+				this.legacyPriceCacheRaw = undefined;
+				this.priceCacheReady = this.priceCache.load(legacyRaw).then(() => {
+					if (this.priceCache.getAll().length > 0) {
+						this.notifyCurio();
+					}
+				}).catch((err) => {
+					console.warn('Lootar | Failed to load price-cache.json:', err);
+				});
+			}
+
 			// Re-check once layout is ready in case Curio initialized after Lootar without firing earlier
 			if (!this.curioBridge.isConnected()) {
 				this.curioBridge.start();
 			}
+
+			// Defer auto-sync check slightly so cold startup UI & covers paint smoothly first
+			this.startupSyncTimer = window.setTimeout(() => {
+				this.startupSyncTimer = null;
+				void this.priceCacheReady.then(() => this.rescheduleAutoSync());
+			}, 4000);
 		});
 	}
 
 	onunload(): void {
 		this.curioBridge?.dispose();
 		void this.priceCache?.flushSave?.();
+		if (this.startupSyncTimer !== null) {
+			window.clearTimeout(this.startupSyncTimer);
+			this.startupSyncTimer = null;
+		}
 		if (this.backgroundTimer !== null) {
 			window.clearInterval(this.backgroundTimer);
 			this.backgroundTimer = null;
@@ -146,7 +174,12 @@ export default class LootarPlugin extends Plugin {
 		const configDir = this.app.vault.configDir || '.obsidian';
 		const pluginDir = this.manifest?.dir || `${configDir}/plugins/${this.manifest?.id || 'steam-radar'}`;
 		this.priceCache.setContext(this.app, pluginDir);
-		await this.priceCache.load(raw as Record<string, unknown> | undefined);
+		if (this.app.workspace.layoutReady) {
+			this.priceCacheLoaded = true;
+			await this.priceCache.load(raw as Record<string, unknown> | undefined);
+		} else {
+			this.legacyPriceCacheRaw = raw as Record<string, unknown> | undefined;
+		}
 	}
 
 	async saveSettings(): Promise<void> {
@@ -163,6 +196,7 @@ export default class LootarPlugin extends Plugin {
 	}
 
 	async clearPriceCache(): Promise<void> {
+		await this.priceCacheReady;
 		this.priceCache.clear();
 		await this.priceCache.save();
 		new Notice(t('notice_cache_cleared'));
@@ -173,8 +207,14 @@ export default class LootarPlugin extends Plugin {
 		this.curioBridge?.notifyDataChanged();
 	}
 
-	syncPrices(force = false): Promise<void> { return this.syncEngine.syncPrices(force); }
-	syncMissingPricesViaSteam(): Promise<void> { return this.syncEngine.syncMissingViaSteam(); }
+	async syncPrices(force = false): Promise<void> {
+		await this.priceCacheReady;
+		return this.syncEngine.syncPrices(force);
+	}
+	async syncMissingPricesViaSteam(): Promise<void> {
+		await this.priceCacheReady;
+		return this.syncEngine.syncMissingViaSteam();
+	}
 	cancelSync(): void { this.syncEngine.cancel(); }
 
 	rescheduleAutoSync(): void {

@@ -328,7 +328,23 @@ export class CurioBridge {
 			id: 'lootar:price-block',
 			addonId: 'lootar',
 			addonName: t('app_name'),
+			subtitle: 'STEAM & ITAD',
 			matchesRecord: (record) => extractSteamIdFromFields(record.fields) !== null,
+			renderHeaderActions: (container, ctx) => {
+				const steamId = extractSteamIdFromFields(ctx.record.fields);
+				if (steamId === null) return;
+				const ib = container.createEl('button', {
+					type: 'button',
+					cls: 'bc-btn bc-mono lr-pb-link-btn',
+					attr: { title: t('insp_itad') },
+				});
+				ctx.ui.createIcon(ib, 'compass', 11);
+				ib.createSpan({ text: t('insp_itad') });
+				ib.onclick = (e) => {
+					e.stopPropagation();
+					window.open(`https://isthereanydeal.com/app/${steamId}/`, '_blank');
+				};
+			},
 			render: (ctx) => {
 				const steamId = extractSteamIdFromFields(ctx.record.fields);
 				if (steamId === null) return;

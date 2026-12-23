@@ -246,8 +246,16 @@ export interface CurioPublicAPI {
 		id: string;
 		addonId: string;
 		addonName: string;
+		subtitle?: string;
 		slot?: 'body' | 'hero';
 		matchesRecord: (record: CurioRecordShape, space: CurioSpaceShape) => boolean;
+		renderHeaderActions?: (container: HTMLElement, ctx: {
+			container: HTMLElement;
+			record: CurioRecordShape;
+			space: CurioSpaceShape;
+			ui: CurioSharedUI;
+			onRecordMutated: () => void;
+		}) => (() => void) | void;
 		render: (ctx: {
 			container: HTMLElement;
 			record: CurioRecordShape;
