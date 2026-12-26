@@ -657,6 +657,10 @@
 	margin-bottom: 6px;
 }
 
+.lr-pb-chart-mount svg {
+	display: block;
+}
+
 .lr-chart-msg {
 	font-size: 11px;
 	color: var(--bc-ink-faint);
@@ -1008,7 +1012,25 @@
 	gap: 12px;
 }
 
+.bc-virt-card-row.lr-ov-sub-row {
+	gap: 12px;
+	padding-bottom: 12px;
+}
+
+.curio-studio[data-ui-mode="mobile"] .bc-virt-card-row.lr-ov-sub-row {
+	gap: 10px;
+	padding-bottom: 10px;
+}
+
+@container curio (max-width: 640px) {
+	.bc-virt-card-row.lr-ov-sub-row {
+		gap: 10px;
+		padding-bottom: 10px;
+	}
+}
+
 .lr-ov-game-card {
+	min-width: 0;
 	border: 1px solid var(--bc-border);
 	border-radius: var(--bc-radius, 3px);
 	background: var(--bc-surface);

@@ -4,7 +4,14 @@ import type { TabFilterRule } from '../types';
 import type { CurioSharedUI, CurioSpaceShape } from './curioApiTypes';
 import { REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { getItadApiSecret } from '../utils/securityUtils';
-import { renderLootarCardStudioTab, resolveCardBadgeSlots } from './LootarCardStudioTab';
+import { renderLootarCardStudioTab } from './LootarCardStudioTab';
+import { resolveCardBadgeSlots } from './LootarCoverOverlays';
+import {
+	createLootarGroupBox,
+	createLootarSectionHead,
+	createLootarSettingRow,
+	createLootarSubTabs,
+} from './LootarUiHelpers';
 import { t } from '../i18n';
 
 type LootarSettingsSubTab = 'general' | 'card_studio';
@@ -20,54 +27,6 @@ const FILTER_OPS: { value: TabFilterRule['operator']; labelKey: Parameters<typeo
 	{ value: 'is_empty', labelKey: 'op_is_empty' },
 	{ value: 'is_not_empty', labelKey: 'op_is_not_empty' },
 ];
-
-function renderSectionHead(ui: CurioSharedUI, parent: HTMLElement, title: string, desc?: string): void {
-	if (ui.settings?.createSectionHead) {
-		ui.settings.createSectionHead(parent, title, desc);
-		return;
-	}
-	const head = parent.createDiv('bc-trakt-sec-head');
-	const left = head.createDiv('bc-trakt-sec-head-l');
-	left.createDiv({ text: title, cls: 'bc-trakt-sec-title' });
-	if (desc) left.createDiv({ text: desc, cls: 'bc-trakt-sec-desc' });
-}
-
-function renderGroup(ui: CurioSharedUI, parent: HTMLElement): HTMLElement {
-	return ui.settings?.createGroup ? ui.settings.createGroup(parent) : parent.createDiv('bc-trakt-group');
-}
-
-function renderSettingRow(opts: {
-	parent: HTMLElement;
-	ui: CurioSharedUI;
-	icon: string;
-	title: string;
-	desc?: string;
-	activeIcon?: boolean;
-	withSubpanel?: boolean;
-}): { root: HTMLElement; row: HTMLElement; titleEl: HTMLElement; ctrl: HTMLElement; subpanel: HTMLElement | null } {
-	if (opts.ui.settings?.createRow) {
-		return opts.ui.settings.createRow({
-			parent: opts.parent,
-			icon: opts.icon,
-			title: opts.title,
-			desc: opts.desc,
-			activeIcon: opts.activeIcon,
-			withSubpanel: opts.withSubpanel,
-		});
-	}
-	const root = opts.withSubpanel ? opts.parent.createDiv('bc-trakt-row-wrap') : opts.parent;
-	const row = root.createDiv('bc-trakt-row');
-	const left = row.createDiv('bc-trakt-row-l');
-	const tile = left.createSpan('bc-trakt-icon-tile');
-	tile.dataset.active = String(Boolean(opts.activeIcon));
-	opts.ui.createIcon(tile, opts.icon, 15);
-	const copy = left.createDiv('bc-trakt-row-copy');
-	const titleEl = copy.createDiv({ text: opts.title, cls: 'bc-trakt-row-title' });
-	if (opts.desc) copy.createDiv({ text: opts.desc, cls: 'bc-trakt-row-desc' });
-	const ctrl = row.createDiv('bc-trakt-row-ctrl');
-	const subpanel = opts.withSubpanel ? root.createDiv('bc-trakt-subpanel') : null;
-	return { root: opts.withSubpanel ? root : row, row, titleEl, ctrl, subpanel };
-}
 
 /**
  * Lootar Settings Panel inside Curio's `Settings -> Addons -> Lootar`:
@@ -101,38 +60,20 @@ export function renderLootarSettingsPanel(params: {
 		const rulesCount = settings.syncFilterRules?.length ?? 0;
 		const badgesCount = resolveCardBadgeSlots(settings.cardBadges).length;
 
-		let utabsEl: HTMLElement;
-		const tabDefs: { id: LootarSettingsSubTab; label: string; count: string }[] = [
-			{ id: 'general', label: t('set_subtab_general'), count: t('set_subtab_rules_cnt', { count: rulesCount }) },
-			{ id: 'card_studio', label: t('set_subtab_card_studio'), count: t('set_subtab_badges_cnt', { count: badgesCount }) },
-		];
-
-		if (ui.settings?.createSubTabs) {
-			utabsEl = ui.settings.createSubTabs<LootarSettingsSubTab>({
-				parent: root,
-				activeId: activeSubTab,
-				tabs: tabDefs,
-				cls: 'lr-settings-utabs',
-				onChange: (nextId) => {
-					if (activeSubTab === nextId) return;
-					activeSubTab = nextId;
-					redraw();
-				},
-			});
-		} else {
-			utabsEl = root.createDiv('bc-space-utabs lr-settings-utabs');
-			for (const def of tabDefs) {
-				const btn = utabsEl.createEl('button', { type: 'button', cls: 'bc-space-utab' });
-				btn.dataset.active = String(activeSubTab === def.id);
-				btn.createSpan({ text: def.label });
-				btn.createSpan({ text: def.count, cls: 'bc-space-utab-cnt bc-mono' });
-				btn.onclick = () => {
-					if (activeSubTab === def.id) return;
-					activeSubTab = def.id;
-					redraw();
-				};
-			}
-		}
+		const utabsEl = createLootarSubTabs<LootarSettingsSubTab>(ui, {
+			parent: root,
+			activeId: activeSubTab,
+			tabs: [
+				{ id: 'general', label: t('set_subtab_general'), count: t('set_subtab_rules_cnt', { count: rulesCount }) },
+				{ id: 'card_studio', label: t('set_subtab_card_studio'), count: t('set_subtab_badges_cnt', { count: badgesCount }) },
+			],
+			cls: 'lr-settings-utabs',
+			onChange: (nextId) => {
+				if (activeSubTab === nextId) return;
+				activeSubTab = nextId;
+				redraw();
+			},
+		});
 
 		const paneHost = root.createDiv('bc-space-tab-body');
 
@@ -153,9 +94,9 @@ export function renderLootarSettingsPanel(params: {
 		const spaceStatsTabs = linkedSpace?.dashboardTabs ?? spaces.find(s => linkedSpaceIds.includes(s.id))?.dashboardTabs ?? [];
 
 		// Group 1: Integration & Spaces
-		renderSectionHead(ui, paneHost, t('set_sec_integration'), t('set_sec_integration_desc'));
-		const intGroup = renderGroup(ui, paneHost);
-		const statsRow = renderSettingRow({
+		createLootarSectionHead(ui, paneHost, t('set_sec_integration'), t('set_sec_integration_desc'));
+		const intGroup = createLootarGroupBox(ui, paneHost);
+		const statsRow = createLootarSettingRow({
 			parent: intGroup,
 			ui,
 			icon: 'bar-chart-2',
@@ -180,11 +121,11 @@ export function renderLootarSettingsPanel(params: {
 		});
 
 		// Group 2: Pricing & Provider
-		renderSectionHead(ui, paneHost, t('set_sec_pricing'), t('set_sec_pricing_desc'));
-		const priceGroup = renderGroup(ui, paneHost);
+		createLootarSectionHead(ui, paneHost, t('set_sec_pricing'), t('set_sec_pricing_desc'));
+		const priceGroup = createLootarGroupBox(ui, paneHost);
 
 		// 2a. Price Provider
-		const provRow = renderSettingRow({
+		const provRow = createLootarSettingRow({
 			parent: priceGroup,
 			ui,
 			icon: 'globe',
@@ -206,7 +147,7 @@ export function renderLootarSettingsPanel(params: {
 		});
 
 		// 2b. ITAD API Key
-		const keyRow = renderSettingRow({
+		const keyRow = createLootarSettingRow({
 			parent: priceGroup,
 			ui,
 			icon: 'key',
@@ -257,7 +198,7 @@ export function renderLootarSettingsPanel(params: {
 		};
 
 		// 2c. Region & Currency
-		const regRow = renderSettingRow({
+		const regRow = createLootarSettingRow({
 			parent: priceGroup,
 			ui,
 			icon: 'coins',
@@ -283,7 +224,7 @@ export function renderLootarSettingsPanel(params: {
 		});
 
 		// 2d. Auto-Refresh Interval
-		const autoRow = renderSettingRow({
+		const autoRow = createLootarSettingRow({
 			parent: priceGroup,
 			ui,
 			icon: 'refresh-cw',
@@ -311,12 +252,12 @@ export function renderLootarSettingsPanel(params: {
 		});
 
 		// Group 3: Sync Rules & Cache
-		renderSectionHead(ui, paneHost, t('set_sec_sync_cache'), t('set_sec_sync_cache_desc'));
-		const syncGroup = renderGroup(ui, paneHost);
+		createLootarSectionHead(ui, paneHost, t('set_sec_sync_cache'), t('set_sec_sync_cache_desc'));
+		const syncGroup = createLootarGroupBox(ui, paneHost);
 
 		// 3a. Expandable Sync Filter Rules Row
 		const rules = settings.syncFilterRules ?? [];
-		const rulesRow = renderSettingRow({
+		const rulesRow = createLootarSettingRow({
 			parent: syncGroup,
 			ui,
 			icon: 'filter',
@@ -464,7 +405,7 @@ export function renderLootarSettingsPanel(params: {
 
 		// 3b. Cache & Fallback
 		const cachedCount = plugin.priceCache.getAll().length;
-		const maintRow = renderSettingRow({
+		const maintRow = createLootarSettingRow({
 			parent: syncGroup,
 			ui,
 			icon: 'database',

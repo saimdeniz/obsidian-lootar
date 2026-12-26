@@ -1,3 +1,4 @@
+import { TFile } from 'obsidian';
 import type LootarPlugin from '../main';
 import { DEFAULT_CARD_BADGES, type GamePriceRecord, type GameSubscriptionEntry } from '../types';
 import type {
@@ -14,7 +15,7 @@ import {
 	normalizeSubscriptions,
 	parseLeavingDate,
 } from './SubscriptionIcons';
-import { renderCustomSubscriptionBadges, renderLootarCoverOverlays } from './LootarCardStudioTab';
+import { renderCustomSubscriptionBadges, renderLootarCoverOverlays } from './LootarCoverOverlays';
 import { t } from '../i18n';
 
 export interface LootarOverviewParams {
@@ -113,7 +114,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 	let currentPage = 1;
 	let fallbackSearchRaf: number | null = null;
 	const cleanups: (() => void)[] = [];
-	const observers: IntersectionObserver[] = [];
+	const observers: { disconnect(): void }[] = [];
 
 	const clearObservers = () => {
 		for (const obs of observers) obs.disconnect();
@@ -132,8 +133,8 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 				if (/^https?:\/\//i.test(clean)) return clean;
 				const linked = plugin.app.metadataCache.getFirstLinkpathDest(clean, item.rec.filePath)
 					?? plugin.app.vault.getAbstractFileByPath(clean);
-				if (linked && 'extension' in linked) {
-					return plugin.app.vault.getResourcePath(linked as import('obsidian').TFile);
+				if (linked instanceof TFile) {
+					return plugin.app.vault.getResourcePath(linked);
 				}
 			}
 		}
@@ -459,7 +460,6 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		}
 
 		const pool = visible.map(x => x.rec.filePath);
-		const grid = gridHost.createDiv('lr-ov-sub-grid');
 		const pagCfg = ui.getListPaginationConfig?.() ?? { mode: 'scroll', pageSize: 48 };
 		const usePagination = pagCfg.mode === 'pagination' && Boolean(ui.renderPaginationBar);
 		const pageSize = Math.max(12, pagCfg.pageSize || 48);
@@ -467,6 +467,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		if (currentPage > totalPages) currentPage = totalPages;
 
 		if (usePagination) {
+			const grid = gridHost.createDiv('lr-ov-sub-grid');
 			const start = (currentPage - 1) * pageSize;
 			const end = Math.min(visible.length, start + pageSize);
 			const frag = createFragment();
@@ -486,7 +487,23 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 					},
 				});
 			}
+		} else if (ui.renderVirtualPosterGrid) {
+			ui.renderVirtualPosterGrid({
+				parent: gridHost,
+				items: visible,
+				cardMinWidth: 144,
+				gapPx: 12,
+				aspectRatio: 1.5,
+				extraRowHeight: 54,
+				heightGroup: 'lr-sub-card-row',
+				stageClass: 'bc-virt-cards-stage lr-ov-sub-stage',
+				rowClass: 'lr-ov-sub-row',
+				getItemKey: (item) => item.rec.filePath,
+				renderItem: (item) => renderSubCard(item, pool),
+				registerObserver: (obs) => observers.push(obs),
+			});
 		} else if (ui.attachBatchLoader) {
+			const grid = gridHost.createDiv('lr-ov-sub-grid');
 			ui.attachBatchLoader({
 				parent: gridHost,
 				total: visible.length,
@@ -500,6 +517,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 				},
 			});
 		} else {
+			const grid = gridHost.createDiv('lr-ov-sub-grid');
 			const frag = createFragment();
 			for (const item of visible) frag.appendChild(renderSubCard(item, pool));
 			grid.appendChild(frag);

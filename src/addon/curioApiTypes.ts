@@ -122,12 +122,6 @@ export interface CurioSettingsRowHandle {
 	subpanel: HTMLElement | null;
 }
 
-export interface CurioSettingsSubTabItem<T extends string = string> {
-	id: T;
-	label: string;
-	count?: string;
-}
-
 export interface CurioSettingsAPI {
 	createSectionHead: (parent: HTMLElement, title: string, desc?: string) => { head: HTMLElement; right: HTMLElement };
 	createGroup: (parent: HTMLElement, opts?: { padded?: boolean; cls?: string }) => HTMLElement;
@@ -188,7 +182,97 @@ export interface CurioVisualsAPI {
 
 export interface CurioMediaAPI {
 	resolveImageSrc: (raw: unknown) => string | null;
-	openImageUploader: (onUploaded: (vaultPath: string) => void) => void;
+	openImageUploader: (onUploaded: (vaultPath: string) => void | Promise<void>) => void;
+}
+
+export interface CurioPopoverOptions {
+	host: HTMLElement;
+	key?: string;
+	align?: 'left' | 'right' | 'center';
+	width?: string;
+	maxHeight?: number;
+	onClose?: () => void;
+}
+
+export interface CurioPopoverHandle {
+	el: HTMLElement;
+	close: () => void;
+}
+
+export interface CurioEditorialModalOptions {
+	studioRoot: HTMLElement;
+	boxClass?: string;
+	maxWidth?: string;
+	title?: string;
+	subtitle?: string;
+	titleFontSize?: string;
+	headerExtra?: (headEl: HTMLElement) => void;
+	showHead?: boolean;
+	showEscButton?: boolean;
+	ariaLabel?: string;
+	closeOnBackdrop?: boolean;
+	onClose?: () => void;
+}
+
+export interface CurioEditorialModalHandle {
+	overlay: HTMLElement;
+	box: HTMLElement;
+	head: HTMLElement | null;
+	titleEl: HTMLElement | null;
+	close: () => void;
+	onDispose: (fn: () => void) => void;
+	isOpen: () => boolean;
+}
+
+export interface CurioVirtualListRow {
+	key: string;
+	estimatedHeight: number;
+	heightGroup?: string;
+	render: () => HTMLElement;
+}
+
+export interface CurioVirtualListOptions {
+	parent: HTMLElement;
+	rows: CurioVirtualListRow[];
+	overscanBefore?: number;
+	overscanAfter?: number;
+	stageClass?: string;
+	stageVars?: Record<string, string>;
+	scrollContainer?: HTMLElement | null;
+}
+
+export interface CurioVirtualListHandle {
+	readonly stage: HTMLElement;
+	setRows: (nextRows: CurioVirtualListRow[], preserveScroll?: boolean) => void;
+	refresh: () => void;
+	disconnect: () => void;
+}
+
+export interface CurioVirtualPosterGridOptions<T> {
+	parent: HTMLElement;
+	items: readonly T[];
+	cardMinWidth?: number | (() => number);
+	gapPx?: number | ((hostWidth: number) => number);
+	getColumns?: (hostWidth: number) => number;
+	aspectRatio?: number | (() => number);
+	extraRowHeight?: number;
+	estimateRowHeight?: number | ((hostWidth: number, cols: number) => number);
+	heightGroup?: string;
+	stageClass?: string;
+	rowClass?: string;
+	overscanBefore?: number;
+	overscanAfter?: number;
+	scrollContainer?: HTMLElement | null;
+	getItemKey: (item: T, index: number) => string;
+	renderItem: (item: T, index: number, rowEl: HTMLElement) => HTMLElement | void;
+	registerObserver?: (obs: { disconnect(): void }) => void;
+}
+
+export interface CurioVirtualPosterGridHandle {
+	readonly stage: HTMLElement;
+	relayout: () => void;
+	refresh: () => void;
+	disconnect: () => void;
 }
 
 export interface CurioCoverSlotShape {
@@ -301,6 +385,8 @@ export interface CurioSharedUI {
 		onInput?: (val: number) => void;
 		onChange: (val: number) => void;
 	}) => HTMLElement;
+	createPopover?: (params: CurioPopoverOptions) => CurioPopoverHandle;
+	closePopoverForHost?: (host: HTMLElement, key?: string) => boolean;
 	createIcon: (parent: HTMLElement, name: string, size?: number, cls?: string) => HTMLElement;
 	setButtonContent: (btn: HTMLElement, icon: string, label: string, size?: number) => void;
 	attachSuggester?: (opts: {
@@ -369,6 +455,9 @@ export interface CurioSharedUI {
 	settings?: CurioSettingsAPI;
 	visuals?: CurioVisualsAPI;
 	media?: CurioMediaAPI;
+	createModal?: (opts: CurioEditorialModalOptions) => CurioEditorialModalHandle;
+	createVirtualList?: (opts: CurioVirtualListOptions) => CurioVirtualListHandle;
+	renderVirtualPosterGrid?: <T>(opts: CurioVirtualPosterGridOptions<T>) => CurioVirtualPosterGridHandle;
 }
 
 export interface CurioPublicAPI {

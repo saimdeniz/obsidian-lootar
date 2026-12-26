@@ -17,7 +17,7 @@ import { renderLootarSettingsPanel } from '../addon/LootarSettingsPanel';
 import { createLootarIndexMetrics } from '../addon/LootarMetrics';
 import { createLootarRecordFieldsExtension } from '../addon/LootarFields';
 import { renderCurioPriceBlock } from '../addon/CurioPriceBlock';
-import { renderCustomSubscriptionBadges } from '../addon/LootarCardStudioTab';
+import { renderCustomSubscriptionBadges } from '../addon/LootarCoverOverlays';
 import { classifySubscription, normalizeSubscriptions } from '../addon/SubscriptionIcons';
 import { setLocale, t } from '../i18n';
 

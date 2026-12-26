@@ -87,7 +87,6 @@ export async function renderInspectorPriceChart(params: {
 	svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 	svg.setAttribute('width', '100%');
 	svg.setAttribute('height', String(H));
-	svg.style.display = 'block';
 
 	const atlY = yAt(atlCents);
 	const line = doc.createElementNS(SVG_NS, 'line');

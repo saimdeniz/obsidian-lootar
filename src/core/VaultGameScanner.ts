@@ -1,4 +1,4 @@
-import type { App, TFile } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 
 export interface ScannedGameNote {
 	file: TFile;
@@ -57,8 +57,8 @@ export class VaultGameScanner {
 			const targetFile = this.app.vault.getAbstractFileByPath(clean) ??
 				this.app.metadataCache.getFirstLinkpathDest(clean, file.path);
 
-			if (targetFile && 'path' in targetFile) {
-				return this.app.vault.getResourcePath(targetFile as TFile);
+			if (targetFile instanceof TFile) {
+				return this.app.vault.getResourcePath(targetFile);
 			}
 		}
 

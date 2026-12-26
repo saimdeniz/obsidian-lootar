@@ -16,7 +16,7 @@ import {
 } from '../core/GameMetrics';
 import { formatDiscountExpiry, formatPrice, REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { getSteamSaleCountdown } from '../utils/steamSaleCalendar';
-import { renderLootarCoverOverlays } from './LootarCardStudioTab';
+import { renderLootarCoverOverlays } from './LootarCoverOverlays';
 import { t } from '../i18n';
 
 export interface LootarDealsHeaderActionsParams {
