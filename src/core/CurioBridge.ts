@@ -196,8 +196,15 @@ export class CurioBridge {
 				const count = this.plugin.priceCache.getAll().length;
 				return count > 0 ? `${count} cached` : '';
 			},
-			renderSettings: ({ container, ui, spaces, linkedSpaceIds }) => {
-				renderLootarSettingsPanel({ container, plugin: this.plugin, ui, spaces, linkedSpaceIds });
+			renderSettings: (ctx) => {
+				renderLootarSettingsPanel({
+					container: ctx.container,
+					plugin: this.plugin,
+					ui: ctx.ui,
+					spaces: ctx.spaces,
+					linkedSpaceIds: ctx.linkedSpaceIds,
+					mountLinkedSpaces: ctx.mountLinkedSpaces,
+				});
 			},
 		}));
 

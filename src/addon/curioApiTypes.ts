@@ -460,6 +460,14 @@ export interface CurioSharedUI {
 	renderVirtualPosterGrid?: <T>(opts: CurioVirtualPosterGridOptions<T>) => CurioVirtualPosterGridHandle;
 }
 
+export interface CurioAddonSettingsContext {
+	container: HTMLElement;
+	ui: CurioSharedUI;
+	spaces: CurioSpaceShape[];
+	linkedSpaceIds: string[];
+	mountLinkedSpaces?: (parent: HTMLElement) => void;
+}
+
 export interface CurioPublicAPI {
 	readonly version: number;
 	readonly ui: CurioSharedUI;
@@ -471,12 +479,7 @@ export interface CurioPublicAPI {
 		icon?: string;
 		getStatusText?: () => string;
 		defaultMatchesSpace?: (space: CurioSpaceShape, records: CurioRecordShape[]) => boolean;
-		renderSettings?: (ctx: {
-			container: HTMLElement;
-			ui: CurioSharedUI;
-			spaces: CurioSpaceShape[];
-			linkedSpaceIds: string[];
-		}) => (() => void) | void;
+		renderSettings?: (ctx: CurioAddonSettingsContext) => (() => void) | void;
 	}) => () => void;
 	registerSpaceView: (ext: {
 		id: string;

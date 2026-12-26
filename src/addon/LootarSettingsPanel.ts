@@ -40,9 +40,11 @@ export function renderLootarSettingsPanel(params: {
 	ui: CurioSharedUI;
 	spaces: CurioSpaceShape[];
 	linkedSpaceIds: string[];
+	mountLinkedSpaces?: (parent: HTMLElement) => void;
 }): void {
-	const { container, plugin, ui, spaces, linkedSpaceIds } = params;
+	const { container, plugin, ui, spaces, linkedSpaceIds, mountLinkedSpaces } = params;
 	const { app, settings } = plugin;
+	let linkedSpacesClaimed = false;
 
 	// Keep Lootar's sync folder automatically synced to the first linked folder Space
 	const linkedSpace = spaces.find(s => linkedSpaceIds.includes(s.id) && s.source?.mode === 'folder' && s.source.value);
@@ -78,6 +80,14 @@ export function renderLootarSettingsPanel(params: {
 		const paneHost = root.createDiv('bc-space-tab-body');
 
 		if (activeSubTab === 'card_studio') {
+			// Claim Curio's optional Linked Spaces slot on initial mount even if returning directly to Card Studio
+			// so Curio suppresses its fallback banner above the underline sub-tabs.
+			if (!linkedSpacesClaimed && mountLinkedSpaces) {
+				linkedSpacesClaimed = true;
+				const claimHost = root.createDiv('bc-hidden');
+				mountLinkedSpaces(claimHost);
+				claimHost.remove();
+			}
 			renderLootarCardStudioTab({
 				parent: paneHost,
 				plugin,
@@ -92,6 +102,10 @@ export function renderLootarSettingsPanel(params: {
 
 		// ── Sub-Tab 1: General & Sync (3 Grouped Trakt Cards) ──────────────────
 		const spaceStatsTabs = linkedSpace?.dashboardTabs ?? spaces.find(s => linkedSpaceIds.includes(s.id))?.dashboardTabs ?? [];
+
+		// Curio-owned Linked Spaces slot (sits cleanly at top of General & Sync so sub-tabs stay pixel-locked)
+		linkedSpacesClaimed = true;
+		mountLinkedSpaces?.(paneHost);
 
 		// Group 1: Integration & Spaces
 		createLootarSectionHead(ui, paneHost, t('set_sec_integration'), t('set_sec_integration_desc'));

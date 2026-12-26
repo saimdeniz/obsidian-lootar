@@ -195,7 +195,8 @@
 	height: 15px;
 }
 
-.bc-cs-vv-prev .lr-sub-badge {
+.bc-cs-vv-prev .lr-sub-badge,
+.bc-styled-badge .lr-sub-badge {
 	width: 100%;
 	height: 100%;
 	background: transparent;
@@ -206,7 +207,8 @@
 	pointer-events: none;
 }
 
-.bc-cs-vv-prev .lr-sub-badge svg {
+.bc-cs-vv-prev .lr-sub-badge svg,
+.bc-styled-badge .lr-sub-badge svg {
 	width: 13px;
 	height: 13px;
 }
@@ -438,7 +440,7 @@
 	flex-direction: column;
 	gap: 6px;
 	padding: 10px 12px;
-	background: var(--bc-bg);
+	background: color-mix(in srgb, var(--bc-ink) 3.2%, transparent);
 	border: 1px solid var(--bc-border);
 	border-radius: 10px;
 }
@@ -467,20 +469,46 @@
 	margin-top: 4px;
 }
 
+.lr-settings-root .bc-cs-slot-card {
+	padding: 10px 11px;
+	border: 1px solid var(--bc-border);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--bc-ink) 3.2%, transparent);
+}
+
+.lr-settings-root .bc-cs-slot-card:hover {
+	border-color: var(--bc-border-strong);
+	background: color-mix(in srgb, var(--bc-ink) 4.6%, transparent);
+}
+
+.lr-settings-root .bc-cs-slot-card.is-drag-over {
+	border-color: var(--bc-accent);
+	background: var(--bc-accent-soft);
+}
+
 .lr-cs-drop-hint {
 	padding: 10px 8px;
-	border: 1px dashed var(--bc-border);
+	border: 1px dashed color-mix(in srgb, var(--bc-ink) 14%, transparent);
 	border-radius: 7px;
+	background: color-mix(in srgb, var(--bc-ink) 2%, transparent);
 	font-size: 10.5px;
 	color: var(--bc-ink-faint);
 	text-align: center;
 }
 
-.lr-cs-badge-row {
+.lr-settings-root .bc-cs-badge-item.lr-cs-badge-row {
 	cursor: grab;
+	border: 1px solid var(--bc-border);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--bc-ink) 3.2%, transparent);
 }
 
-.lr-cs-badge-row:active {
+.lr-settings-root .bc-cs-badge-item.lr-cs-badge-row:hover {
+	border-color: var(--bc-border-strong);
+	background: color-mix(in srgb, var(--bc-ink) 6%, transparent);
+}
+
+.lr-settings-root .bc-cs-badge-item.lr-cs-badge-row:active {
 	cursor: grabbing;
 }
 
@@ -528,6 +556,45 @@
 
 .lr-cs-visuals-body {
 	padding: 12px 14px;
+}
+
+.lr-cs-visuals-body > .bc-cs-vv-box {
+	margin-top: 0;
+}
+
+.lr-cs-visuals-body .bc-cs-map-scroll {
+	background: transparent;
+	border: none;
+	padding: 0;
+}
+
+.lr-cs-visuals-body .bc-cs-vv-tile {
+	border: 1px solid var(--bc-border);
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--bc-ink) 3.2%, transparent);
+}
+
+.lr-cs-visuals-body .bc-cs-vv-tile:hover {
+	border-color: var(--bc-border-strong);
+	background: color-mix(in srgb, var(--bc-ink) 5.5%, transparent);
+}
+
+.lr-cs-visuals-body .bc-cs-vv-tile.is-selected {
+	border-color: color-mix(in srgb, var(--bc-accent) 62%, transparent);
+	background: var(--bc-accent-soft);
+}
+
+.curio-root.curio-root .lr-cs-visuals-body button.bc-cs-mode-chip {
+	background: color-mix(in srgb, var(--bc-ink) 4%, transparent);
+	border-color: var(--bc-border);
+	border-radius: 6px;
+}
+
+.curio-root.curio-root .lr-cs-visuals-body button.bc-cs-mode-chip:hover,
+.curio-root.curio-root .lr-cs-visuals-body button.bc-cs-mode-chip.is-active {
+	border-color: color-mix(in srgb, var(--bc-accent) 52%, transparent);
+	background: var(--bc-accent-soft);
+	color: var(--bc-accent);
 }
 
 .lr-cs-visuals-fallback {
