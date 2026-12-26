@@ -17,7 +17,8 @@ import { renderLootarSettingsPanel } from '../addon/LootarSettingsPanel';
 import { createLootarIndexMetrics } from '../addon/LootarMetrics';
 import { createLootarRecordFieldsExtension } from '../addon/LootarFields';
 import { renderCurioPriceBlock } from '../addon/CurioPriceBlock';
-import { renderSubscriptionBadges } from '../addon/SubscriptionIcons';
+import { renderCustomSubscriptionBadges } from '../addon/LootarCardStudioTab';
+import { classifySubscription, normalizeSubscriptions } from '../addon/SubscriptionIcons';
 import { setLocale, t } from '../i18n';
 
 function normalizeFolder(raw: string | undefined): string {
@@ -302,7 +303,7 @@ export class CurioBridge {
 			this.extDisposers.push(api.registerIndexMetric(m));
 		}
 
-		// 5. Register Curio Side Inspector Hero Subscription Badges (minimal brand icons, bottom-right of Hero)
+		// 5. Register Curio Side Inspector Hero Subscription Badges (honors custom cardBadges.badgeVisuals)
 		this.extDisposers.push(api.registerInspectorSection({
 			id: 'lootar:sub-badges',
 			addonId: 'lootar',
@@ -312,14 +313,24 @@ export class CurioBridge {
 				const steamId = extractSteamIdFromFields(record.fields);
 				if (steamId === null) return false;
 				const cached = this.plugin.priceCache.get(steamId);
-				return Boolean(cached?.subscriptions && cached.subscriptions.length > 0);
+				if (!cached?.subscriptions?.length) return false;
+				const visuals = this.plugin.settings.cardBadges?.badgeVisuals;
+				return normalizeSubscriptions(cached.subscriptions).some(
+					s => !visuals?.[classifySubscription(s.name)]?.hidden,
+				);
 			},
 			render: (ctx) => {
 				const steamId = extractSteamIdFromFields(ctx.record.fields);
 				if (steamId === null) return;
 				const cached = this.plugin.priceCache.get(steamId);
 				if (!cached?.subscriptions?.length) return;
-				renderSubscriptionBadges(ctx.container, cached.subscriptions, { size: 'hero' });
+				renderCustomSubscriptionBadges({
+					parent: ctx.container,
+					subs: cached.subscriptions,
+					size: 'hero',
+					badgeVisuals: this.plugin.settings.cardBadges?.badgeVisuals,
+					ui: ctx.ui,
+				});
 			},
 		}));
 
@@ -342,7 +353,9 @@ export class CurioBridge {
 				ib.createSpan({ text: t('insp_itad') });
 				ib.onclick = (e) => {
 					e.stopPropagation();
-					window.open(`https://isthereanydeal.com/app/${steamId}/`, '_blank');
+					const safeId = Math.trunc(steamId);
+					if (!Number.isFinite(safeId) || safeId <= 0) return;
+					window.open(`https://isthereanydeal.com/app/${safeId}/`, '_blank', 'noopener,noreferrer');
 				};
 			},
 			render: (ctx) => {

@@ -84,7 +84,7 @@ export function renderCurioPriceBlock(params: CurioPriceBlockParams): () => void
 		const l = expRow.createSpan('lr-pb-expiry-l');
 		ui.createIcon(l, 'clock', 12);
 		l.createSpan({ text: t('insp_deal_ends', { time: exp.label }) });
-		expRow.createSpan({ text: exp.fullDateStr }).style.opacity = '0.75';
+		expRow.createSpan({ text: exp.fullDateStr, cls: 'lr-pb-expiry-date' });
 	}
 
 	// Live ITAD Step-Line History Chart
@@ -124,7 +124,7 @@ export function renderCurioPriceBlock(params: CurioPriceBlockParams): () => void
 
 	const hitPill = targetCtrl.createSpan({ text: t('insp_target_hit'), cls: 'lr-target-hit-pill bc-mono' });
 	const syncHitPill = () => {
-		hitPill.style.display = isTargetPriceHit(record, settings.targetPrices) ? '' : 'none';
+		hitPill.classList.toggle('bc-hidden', !isTargetPriceHit(record, settings.targetPrices));
 	};
 	syncHitPill();
 

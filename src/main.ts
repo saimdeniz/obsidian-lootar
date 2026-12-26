@@ -1,6 +1,6 @@
 import './styles.css';
 import { debounce, Notice, Plugin, PluginSettingTab, Setting, type App, type TAbstractFile } from 'obsidian';
-import { DEFAULT_SETTINGS, type SteamRadarPluginSettings } from './types';
+import { DEFAULT_CARD_BADGES, DEFAULT_SETTINGS, type SteamRadarPluginSettings } from './types';
 import { PriceCacheManager } from './core/PriceCacheManager';
 import { SteamPriceFetcher } from './core/SteamPriceFetcher';
 import { ITADPriceFetcher } from './core/ITADPriceFetcher';
@@ -45,7 +45,7 @@ class LootarSettingTab extends PluginSettingTab {
  * Preserves 100% of existing `data.json`, `price-cache.json`, and ITAD SecretStorage compatibility.
  */
 export default class LootarPlugin extends Plugin {
-	settings: SteamRadarPluginSettings = { ...DEFAULT_SETTINGS };
+	settings: SteamRadarPluginSettings = { ...DEFAULT_SETTINGS, cardBadges: { ...DEFAULT_CARD_BADGES } };
 	priceCache!: PriceCacheManager;
 	priceFetcher!: SteamPriceFetcher;
 	itadFetcher!: ITADPriceFetcher;
@@ -169,6 +169,19 @@ export default class LootarPlugin extends Plugin {
 			dealsSavedViews: Array.isArray(raw?.dealsSavedViews) ? raw.dealsSavedViews : [],
 			targetPrices: raw?.targetPrices && typeof raw.targetPrices === 'object' ? raw.targetPrices : {},
 			previousPrices: raw?.previousPrices && typeof raw.previousPrices === 'object' ? raw.previousPrices : {},
+			cardBadges: {
+				...DEFAULT_CARD_BADGES,
+				...(raw?.cardBadges && typeof raw.cardBadges === 'object' ? raw.cardBadges : {}),
+				cornerLayouts: {
+					...(DEFAULT_CARD_BADGES.cornerLayouts ?? {}),
+					...(raw?.cardBadges?.cornerLayouts && typeof raw.cardBadges.cornerLayouts === 'object'
+						? raw.cardBadges.cornerLayouts
+						: {}),
+				},
+				badgeVisuals: raw?.cardBadges?.badgeVisuals && typeof raw.cardBadges.badgeVisuals === 'object'
+					? { ...raw.cardBadges.badgeVisuals }
+					: undefined,
+			},
 		};
 
 		const configDir = this.app.vault.configDir || '.obsidian';

@@ -55,6 +55,75 @@ export interface TabFilterRule {
 	value: string;
 }
 
+export type LootarCornerPosition = 'top_left' | 'top_right' | 'bottom_left' | 'bottom_right';
+export type LootarCornerDirection = 'column' | 'row';
+export type LootarBadgeSize = 'auto' | 'xs' | 'sm' | 'md' | 'lg';
+export type LootarOverlayBadgeId = 'discount' | 'subscription' | 'atl' | 'targetHit';
+
+export interface LootarVisualStyle {
+	icon?: string;
+	image?: string;
+	color?: string;
+	hidden?: boolean;
+}
+
+export interface LootarCardBadgeSlot {
+	id: LootarOverlayBadgeId;
+	position: LootarCornerPosition;
+}
+
+export interface LootarCardBadgesConfig {
+	/** `-65%` discount stamp (kept in sync with `slots` for backward compatibility). */
+	discount: boolean;
+	/** Game Pass / Prime / EA Play icon badge (kept in sync with `slots`). */
+	subscription: boolean;
+	/** Historic All-Time Low (`ATL`) badge (kept in sync with `slots`). */
+	atl?: boolean;
+	/** Target Price Hit (`TARGET`) badge (kept in sync with `slots`). */
+	targetHit?: boolean;
+	/** Current + strikethrough original price row in card footer. */
+	price: boolean;
+	/** Compact sale countdown (`9d`) in card footer. */
+	saleTimer: boolean;
+	/** HLTB `$0.46/h` value metric in card footer. */
+	valuePerHour: boolean;
+	/** Also render the Space's native Curio Cover Studio badges onto Lootar cards. */
+	showCurioCoverBadges: boolean;
+	/** Cover badge size scale matching Curio Cover & Shelf (`auto | xs | sm | md | lg`). */
+	badgeSize?: LootarBadgeSize;
+	/** Ordered list of active Lootar cover overlay badges and their assigned corners. */
+	slots?: LootarCardBadgeSlot[];
+	/** Per-corner stacking direction (`column` Stack vs `row` Row). */
+	cornerLayouts?: Partial<Record<LootarCornerPosition, LootarCornerDirection>>;
+	/** Optional custom logos, icons, and accent colors keyed by service/badge ID (`gp`, `prime`, `ea`, `ubi`, `ps`, `humble`, `discount`, `atl`, `targetHit`). */
+	badgeVisuals?: Record<string, LootarVisualStyle>;
+}
+
+export const DEFAULT_CARD_BADGE_SLOTS: LootarCardBadgeSlot[] = [
+	{ id: 'subscription', position: 'top_left' },
+	{ id: 'discount', position: 'top_right' },
+	{ id: 'atl', position: 'bottom_left' },
+	{ id: 'targetHit', position: 'bottom_right' },
+];
+
+export const DEFAULT_CARD_BADGES: LootarCardBadgesConfig = {
+	discount: true,
+	subscription: true,
+	atl: true,
+	targetHit: true,
+	price: true,
+	saleTimer: true,
+	valuePerHour: true,
+	showCurioCoverBadges: false,
+	badgeSize: 'auto',
+	cornerLayouts: {
+		top_left: 'column',
+		top_right: 'column',
+		bottom_left: 'row',
+		bottom_right: 'row',
+	},
+};
+
 /**
  * 100% backward-compatible with v1/v2 `data.json` & `price-cache.json`.
  * Pure Curio Addon settings: zero duplicated theme/UI chrome settings.
@@ -83,6 +152,8 @@ export interface SteamRadarPluginSettings {
 	previousPrices?: Record<number, number>;
 	/** Optional user-chosen Curio Stats Dashboard Tab ID linked directly inside Lootar's Addon Shell. */
 	linkedStatsTabId?: string;
+	/** Card overlay & footer visibility toggles (100% backward-compatible with older data.json). */
+	cardBadges: LootarCardBadgesConfig;
 }
 
 export const DEFAULT_SETTINGS: SteamRadarPluginSettings = {
@@ -101,4 +172,5 @@ export const DEFAULT_SETTINGS: SteamRadarPluginSettings = {
 	dealsSortId: 'discount',
 	targetPrices: {},
 	previousPrices: {},
+	cardBadges: { ...DEFAULT_CARD_BADGES },
 };

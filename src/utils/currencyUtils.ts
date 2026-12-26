@@ -54,7 +54,7 @@ export async function fetchUsdTryExchangeRate(): Promise<number> {
 				}
 			}
 		} catch (e) {
-			console.warn('SteamRadar | Primary FX rate fetch failed, trying backup:', e);
+			console.warn('Lootar | Primary FX rate fetch failed, trying backup:', e);
 		}
 
 		try {

@@ -1,4 +1,228 @@
-import type { LocaleCode } from '../types';
+import type { LocaleCode, LootarVisualStyle } from '../types';
+
+export type CurioVisualStyle = LootarVisualStyle;
+
+export interface CurioPageHeroBandOptions {
+	parent: HTMLElement;
+	title: string;
+	subtitle?: string;
+	accentColor?: string;
+	pillAction?: { label: string; icon?: string; accent?: boolean; onClick: () => void };
+	metrics?: { value: string; label: string; accent?: boolean }[];
+	renderRight?: (rightEl: HTMLElement) => void;
+}
+
+export interface CurioUtilMenuItem<T extends string = string> {
+	value: T;
+	label: string;
+	icon?: string;
+	meta?: string;
+	active?: boolean;
+	disabled?: boolean;
+}
+
+export interface CurioUtilBarAPI {
+	createRow: (parent: HTMLElement, extraCls?: string) => HTMLElement;
+	createSearch: (opts: {
+		parent: HTMLElement;
+		placeholder: string;
+		value: string;
+		ariaLabel?: string;
+		cls?: string;
+		debounceMs?: number;
+		onInput: (value: string) => void;
+		registerCleanup?: (cleanup: () => void) => void;
+	}) => HTMLInputElement;
+	createButton: (opts: {
+		parent: HTMLElement;
+		icon: string;
+		label: string;
+		tooltip?: string;
+		active?: boolean;
+		accent?: boolean;
+		pressed?: boolean;
+		hasMenu?: boolean;
+		cls?: string;
+		onClick?: (e: MouseEvent, handle: unknown) => void;
+	}) => {
+		el: HTMLButtonElement;
+		iconEl: HTMLElement;
+		setIcon: (icon: string) => void;
+		setTooltip: (tooltip: string, ariaLabel?: string) => void;
+		setActive: (active: boolean) => void;
+		setOpen: (open: boolean) => void;
+		setPressed: (pressed: boolean) => void;
+	};
+	createMenuButton: <T extends string = string>(opts: {
+		parent: HTMLElement;
+		key: string;
+		icon: string;
+		label: string;
+		menuTitle?: string;
+		options: readonly CurioUtilMenuItem<T>[] | (() => readonly CurioUtilMenuItem<T>[]);
+		getValue?: () => T;
+		defaultValue?: T;
+		accent?: boolean;
+		align?: 'left' | 'right' | 'center';
+		width?: string;
+		mono?: boolean;
+		cls?: string;
+		onSelect: (value: T) => void;
+	}) => { el: HTMLButtonElement; sync: () => void };
+	openMenu: <T extends string = string>(opts: {
+		host: HTMLElement;
+		key: string;
+		title?: string;
+		items: readonly CurioUtilMenuItem<T>[];
+		selectedValue?: T;
+		align?: 'left' | 'right' | 'center';
+		width?: string;
+		mono?: boolean;
+		onSelect: (value: T) => void;
+		onOpenChange?: (open: boolean) => void;
+	}) => { close: () => void } | null;
+}
+
+export interface CurioKpiStripCell {
+	label: string;
+	value: string;
+	sub?: string;
+	hint?: string;
+	icon?: string;
+	accentVar?: string;
+	onClick?: () => void;
+}
+
+export interface CurioCalloutOptions {
+	parent: HTMLElement;
+	tone?: 'info' | 'warn' | 'danger' | 'accent';
+	icon?: string;
+	title: string;
+	count?: number | string;
+	subtitle?: string;
+	cls?: string;
+}
+
+export interface CurioEmptyStateOptions {
+	parent: HTMLElement;
+	icon?: string;
+	title: string;
+	description?: string;
+	actionLabel?: string;
+	onAction?: () => void;
+}
+
+export interface CurioSettingsRowHandle {
+	root: HTMLElement;
+	row: HTMLElement;
+	iconTile: HTMLElement;
+	copy: HTMLElement;
+	titleEl: HTMLElement;
+	ctrl: HTMLElement;
+	subpanel: HTMLElement | null;
+}
+
+export interface CurioSettingsSubTabItem<T extends string = string> {
+	id: T;
+	label: string;
+	count?: string;
+}
+
+export interface CurioSettingsAPI {
+	createSectionHead: (parent: HTMLElement, title: string, desc?: string) => { head: HTMLElement; right: HTMLElement };
+	createGroup: (parent: HTMLElement, opts?: { padded?: boolean; cls?: string }) => HTMLElement;
+	createRow: (opts: {
+		parent: HTMLElement;
+		icon: string;
+		activeIcon?: boolean;
+		title: string;
+		desc?: string;
+		anchor?: string;
+		withSubpanel?: boolean;
+		disabled?: boolean;
+	}) => CurioSettingsRowHandle;
+	createSubTabs: <T extends string = string>(opts: {
+		parent: HTMLElement;
+		activeId: T;
+		tabs: { id: T; label: string; count?: string }[];
+		onChange: (id: T) => void;
+		cls?: string;
+	}) => HTMLElement;
+}
+
+export interface CurioVisualsAPI {
+	renderIconPicker: (opts: { parent: HTMLElement; value: string; onSelect: (iconId: string) => void }) => void;
+	renderVisualStylePicker: (opts: {
+		parent: HTMLElement;
+		style: CurioVisualStyle;
+		defaultColor?: string;
+		onChange: (next: CurioVisualStyle) => void;
+	}) => void;
+	renderValueVisualsEditor: (opts: {
+		parent: HTMLElement;
+		items: {
+			key: string;
+			label: string;
+			count?: number;
+			defaultColor?: string;
+			fallbackGlyph?: (el: HTMLElement) => void;
+		}[];
+		styles: Record<string, CurioVisualStyle>;
+		allowHide?: boolean;
+		allowCustomAdd?: boolean;
+		filterPlaceholder?: string;
+		onChange: (key: string, next: CurioVisualStyle | null) => void;
+		onAddCustom?: (key: string) => void;
+	}) => void;
+	renderStyledBadge: (
+		parent: HTMLElement,
+		opts: {
+			style?: CurioVisualStyle;
+			label?: string;
+			fallbackGlyph?: (el: HTMLElement) => void;
+			cls?: string;
+			size?: 'xs' | 'sm' | 'md';
+		},
+	) => HTMLElement;
+}
+
+export interface CurioMediaAPI {
+	resolveImageSrc: (raw: unknown) => string | null;
+	openImageUploader: (onUploaded: (vaultPath: string) => void) => void;
+}
+
+export interface CurioCoverSlotShape {
+	position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+	property: string;
+	mode: 'auto' | 'logo' | 'text' | 'icon_text';
+	icon?: string;
+	color?: string;
+	onlyWhenTrue?: boolean;
+}
+
+export interface CurioCoverValueStyleShape {
+	icon?: string;
+	image?: string;
+	color?: string;
+	hidden?: boolean;
+}
+
+export interface CurioCoverStudioShape {
+	slots?: CurioCoverSlotShape[];
+	cornerLayouts?: Partial<Record<'top-left' | 'top-right' | 'bottom-left' | 'bottom-right', 'row' | 'column'>>;
+	badgeSize?: 'auto' | 'xs' | 'sm' | 'md' | 'lg';
+	multiValueStyle?: 'capsule' | 'grid' | 'counter';
+	multiValueMax?: number;
+	logoMappings?: Record<string, string>;
+	valueColors?: Record<string, string>;
+	valueStyles?: Record<string, CurioCoverValueStyleShape>;
+	progress?: {
+		enabled: boolean;
+		currentProperty: string;
+		totalProperty: string;
+		showLabel?: boolean;
+	};
+}
 
 export interface CurioSpaceShape {
 	id: string;
@@ -7,6 +231,7 @@ export interface CurioSpaceShape {
 	roles?: { coverImage?: string };
 	propertyFormats?: Record<string, { mode?: string; display?: string }>;
 	dashboardTabs?: { id: string; name: string }[];
+	coverStudio?: CurioCoverStudioShape;
 }
 
 export interface CurioRecordShape {
@@ -111,6 +336,8 @@ export interface CurioSharedUI {
 		renderCardOverlay?: (mediaEl: HTMLElement, rec: CurioRecordShape) => void;
 		isCardHighlighted?: (rec: CurioRecordShape) => boolean;
 		renderCardFooter?: (bodyEl: HTMLElement, rec: CurioRecordShape) => void;
+		cardFooterHeight?: number;
+		showSpaceCoverBadges?: boolean;
 		extraTableColumns?: { id: string; label: string; numeric?: boolean; render: (td: HTMLElement, rec: CurioRecordShape) => void }[];
 		drilldownFilter?: CurioDrilldownFilter | null;
 		onClearDrilldown?: () => void;
@@ -133,6 +360,15 @@ export interface CurioSharedUI {
 		onRenderBatch: (start: number, end: number) => void;
 	}) => void;
 	getListPaginationConfig?: () => { mode: 'scroll' | 'pagination'; pageSize: number };
+	renderCoverStudioOverlays?: (mediaEl: HTMLElement, rec: CurioRecordShape, space: CurioSpaceShape) => void;
+	renderPageHeroBand?: (opts: CurioPageHeroBandOptions) => HTMLElement;
+	utilBar?: CurioUtilBarAPI;
+	renderKpiStrip?: (opts: { parent: HTMLElement; cells: CurioKpiStripCell[]; cls?: string }) => HTMLElement;
+	renderCallout?: (opts: CurioCalloutOptions) => { root: HTMLElement; body: HTMLElement };
+	renderEmptyState?: (opts: CurioEmptyStateOptions) => HTMLElement;
+	settings?: CurioSettingsAPI;
+	visuals?: CurioVisualsAPI;
+	media?: CurioMediaAPI;
 }
 
 export interface CurioPublicAPI {

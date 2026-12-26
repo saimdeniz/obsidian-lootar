@@ -69,7 +69,7 @@ export class SteamPriceFetcher {
 					if (err?.status === 429) {
 						shouldRetry = true;
 					} else {
-						console.warn(`SteamRadar | Failed to fetch price for App ID ${steamId}:`, err?.message || e);
+						console.warn(`Lootar | Failed to fetch price for App ID ${steamId}:`, err?.message || e);
 					}
 				}
 
@@ -81,7 +81,7 @@ export class SteamPriceFetcher {
 						queue.push(steamId);
 					} else {
 						completed++;
-						console.warn(`SteamRadar | Steam API 429 limit reached for App ID ${steamId} after 3 retries.`);
+						console.warn(`Lootar | Steam API 429 limit reached for App ID ${steamId} after 3 retries.`);
 					}
 				} else {
 					completed++;

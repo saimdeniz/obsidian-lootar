@@ -41,7 +41,7 @@ export class PriceCacheManager {
 						try {
 							parsedData = JSON.parse(content);
 						} catch (err) {
-							console.warn('SteamRadar | Error parsing price-cache.json:', err);
+							console.warn('Lootar | Error parsing price-cache.json:', err);
 						}
 
 						if (parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)) {
@@ -57,7 +57,7 @@ export class PriceCacheManager {
 					}
 				}
 			} catch (e) {
-				console.warn('SteamRadar | Error reading price-cache.json:', e);
+				console.warn('Lootar | Error reading price-cache.json:', e);
 			}
 		}
 
@@ -110,7 +110,7 @@ export class PriceCacheManager {
 		try {
 			await this.app.vault.adapter.write(path, JSON.stringify(rawCache, null, 2));
 		} catch (e) {
-			console.warn('SteamRadar | Error writing price-cache.json:', e);
+			console.warn('Lootar | Error writing price-cache.json:', e);
 		}
 	}
 

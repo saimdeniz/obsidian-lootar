@@ -69,6 +69,10 @@ export class ITADPriceFetcher {
 	private readonly MAX_HISTORY_CACHE_SIZE = 200;
 	private historyCache = new Map<string, { timestamp: number; data: ITADHistoryResult }>();
 
+	private sanitizeApiKey(apiKey: string): string {
+		return apiKey.trim().replace(/[\r\n]+/g, '');
+	}
+
 	private async sleep(ms: number): Promise<void> {
 		return new Promise(resolve => setTimeout(resolve, ms));
 	}
@@ -85,7 +89,7 @@ export class ITADPriceFetcher {
 					const retryAfterHeader = res.headers?.['retry-after'];
 					const parsedSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
 					const waitSeconds = Number.isFinite(parsedSeconds) && parsedSeconds > 0 ? parsedSeconds : Math.pow(2, attempt);
-					console.warn(`SteamRadar | ITAD HTTP ${res.status}. Backing off for ${waitSeconds}s (attempt ${attempt}/${maxRetries})...`);
+					console.warn(`Lootar | ITAD HTTP ${res.status}. Backing off for ${waitSeconds}s (attempt ${attempt}/${maxRetries})...`);
 					await this.sleep(waitSeconds * 1000);
 					continue;
 				}
@@ -96,7 +100,7 @@ export class ITADPriceFetcher {
 				if (err?.status === 429 || (err?.status !== undefined && err.status >= 500) || err?.status === undefined) {
 					attempt++;
 					const waitSeconds = Math.pow(2, attempt) + 1;
-					console.warn(`SteamRadar | ITAD Network/Server Error (${err?.status || 'transient'}). Backing off for ${waitSeconds}s (attempt ${attempt}/${maxRetries})...`);
+					console.warn(`Lootar | ITAD Network/Server Error (${err?.status || 'transient'}). Backing off for ${waitSeconds}s (attempt ${attempt}/${maxRetries})...`);
 					await this.sleep(waitSeconds * 1000);
 					continue;
 				}
@@ -112,7 +116,7 @@ export class ITADPriceFetcher {
 			return { success: false, message: 'API key cannot be empty. Please link a Secret or enter a key.' };
 		}
 
-		const cleanKey = apiKey.trim().replace(/[\r\n]/g, '');
+		const cleanKey = this.sanitizeApiKey(apiKey);
 
 		try {
 			const res = await this.requestWithRetry({
@@ -131,7 +135,7 @@ export class ITADPriceFetcher {
 			}
 			return { success: false, message: `ITAD API responded with status ${res.status}: ${res.text || 'Unknown error'}` };
 		} catch (e: unknown) {
-			console.error('SteamRadar | ITAD test error:', e);
+			console.error('Lootar | ITAD test error:', e);
 			const err = e as { status?: number; message?: string };
 			const status = err?.status;
 			if (status === 401 || status === 403) {
@@ -158,7 +162,8 @@ export class ITADPriceFetcher {
 		const results = new Map<number, ITADPriceData>();
 		if (steamIds.length === 0 || !apiKey || !apiKey.trim()) return results;
 
-		const cleanKey = apiKey.trim();
+		const cleanKey = this.sanitizeApiKey(apiKey);
+		if (!cleanKey) return results;
 		let country = countryCode.toUpperCase();
 		if (country === 'EU') country = 'DE';
 
@@ -201,10 +206,10 @@ export class ITADPriceFetcher {
 						}
 					}
 				} else {
-					console.warn('SteamRadar | ITAD lookup non-200 response:', lookupRes.status, lookupRes.text);
+					console.warn('Lootar | ITAD lookup non-200 response:', lookupRes.status, lookupRes.text);
 				}
 			} catch (e) {
-				console.warn('SteamRadar | ITAD lookup error on chunk:', e);
+				console.warn('Lootar | ITAD lookup error on chunk:', e);
 			}
 		}
 
@@ -237,7 +242,7 @@ export class ITADPriceFetcher {
 						body: JSON.stringify(chunkUuids),
 					});
 				} catch (shopErr) {
-					console.warn('SteamRadar | Primary ITAD /games/prices/v3 query failed, retrying with backoff:', shopErr);
+					console.warn('Lootar | Primary ITAD /games/prices/v3 query failed, retrying with backoff:', shopErr);
 					await this.sleep(1500);
 					pricesRes = await this.requestWithRetry({
 						url: `https://api.isthereanydeal.com/games/prices/v3?country=${country}&shops=${this.STEAM_SHOP_ID}`,
@@ -371,10 +376,10 @@ export class ITADPriceFetcher {
 						});
 					}
 				} else {
-					console.warn('SteamRadar | ITAD prices non-200 response:', pricesRes?.status, pricesRes?.text);
+					console.warn('Lootar | ITAD prices non-200 response:', pricesRes?.status, pricesRes?.text);
 				}
 			} catch (e) {
-				console.warn('SteamRadar | ITAD prices error on chunk:', e);
+				console.warn('Lootar | ITAD prices error on chunk:', e);
 			}
 
 			// Step 2b: Bulk fetch Subscription availability via official ITAD /games/subs/v1 (same 200-UUID chunk)
@@ -455,7 +460,8 @@ export class ITADPriceFetcher {
 	): Promise<ITADHistoryResult | null> {
 		if (!steamId || !apiKey || !apiKey.trim()) return null;
 
-		const cleanKey = apiKey.trim();
+		const cleanKey = this.sanitizeApiKey(apiKey);
+		if (!cleanKey) return null;
 		let country = countryCode.toUpperCase();
 		if (country === 'EU') country = 'DE';
 
@@ -586,7 +592,7 @@ export class ITADPriceFetcher {
 			this.historyCache.set(cacheKey, { timestamp: Date.now(), data: result });
 			return result;
 		} catch (e) {
-			console.warn('SteamRadar | Error fetching detailed Steam history for', steamId, e);
+			console.warn('Lootar | Error fetching detailed Steam history for', steamId, e);
 			return null;
 		}
 	}

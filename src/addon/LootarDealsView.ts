@@ -1,5 +1,5 @@
 import type LootarPlugin from '../main';
-import type { GamePriceRecord } from '../types';
+import { DEFAULT_CARD_BADGES, type GamePriceRecord } from '../types';
 import type {
 	CurioDrilldownFilter,
 	CurioPropertyDescriptor,
@@ -12,13 +12,11 @@ import {
 	formatMoneySum,
 	formatRecordPrice,
 	getCostPerHourCents,
-	isTargetPriceHit,
-	isUnownedAtHistoricLow,
 	pickBudgetDeals,
 } from '../core/GameMetrics';
 import { formatDiscountExpiry, formatPrice, REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { getSteamSaleCountdown } from '../utils/steamSaleCalendar';
-import { renderSubscriptionBadges } from './SubscriptionIcons';
+import { renderLootarCoverOverlays } from './LootarCardStudioTab';
 import { t } from '../i18n';
 
 export interface LootarDealsHeaderActionsParams {
@@ -104,26 +102,35 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 	let budgetBarEl: HTMLElement | null = null;
 	let budgetSummaryEl: HTMLElement | null = null;
 	let budgetOnlyBtnEl: HTMLButtonElement | null = null;
+	let sliderRaf: number | null = null;
 
 	container.empty();
-	const root = container.createDiv('lr-deals-view');
+	const root = container.createDiv('bc-addon-page lr-deals-view');
 
-	// ── Unified Editorial Hero Band (Matches Curio Library / History / Activity!) ──
+	// ── Unified Editorial Hero Band (Curio Addon API v2) ──
 	let onSaleCount = 0;
 	for (const rec of steamSpaceRecords) {
 		const p = priceMap.get(rec.filePath);
 		if (p && p.discountPercent > 0) onSaleCount++;
 	}
-	const heroBand = root.createDiv('bc-page-band lr-deals-hero-band');
-	const heroL = heroBand.createDiv('bc-page-band-l');
-	heroL.createSpan('bc-page-band-bar');
-	const heroText = heroL.createDiv('bc-page-band-text');
-	heroText.createEl('h1', { text: t('nav_deals'), cls: 'bc-page-band-title' });
-	heroText.createDiv({
-		text: `${steamSpaceRecords.length} ${t('ov_games_lbl')} · ${onSaleCount} ${t('ov_on_sale_short')}`,
-		cls: 'bc-page-band-sub',
-	});
-	const heroR = heroBand.createDiv('bc-page-band-r');
+	const heroSub = `${steamSpaceRecords.length} ${t('ov_games_lbl')} · ${onSaleCount} ${t('ov_on_sale_short')}`;
+	let heroR!: HTMLElement;
+	if (ui.renderPageHeroBand) {
+		ui.renderPageHeroBand({
+			parent: root,
+			title: t('nav_deals'),
+			subtitle: heroSub,
+			renderRight: (rightEl) => { heroR = rightEl; },
+		});
+	} else {
+		const heroBand = root.createDiv('bc-page-band');
+		const heroL = heroBand.createDiv('bc-page-band-l');
+		heroL.createSpan('bc-page-band-bar');
+		const heroText = heroL.createDiv('bc-page-band-text');
+		heroText.createEl('h1', { text: t('nav_deals'), cls: 'bc-page-band-title' });
+		heroText.createDiv({ text: heroSub, cls: 'bc-page-band-sub' });
+		heroR = heroBand.createDiv('bc-page-band-r');
+	}
 
 	const collectionHost = root.createDiv('lr-deals-collection');
 	if (!Array.isArray(settings.dealsSavedViews)) settings.dealsSavedViews = [];
@@ -133,6 +140,8 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 
 	const unit = settings.hltbTimeUnit || 'minutes';
 	const region = REGION_CURRENCY_MAP[settings.currency || 'TR'] ?? REGION_CURRENCY_MAP['TR'];
+	const badges = { ...DEFAULT_CARD_BADGES, ...settings.cardBadges };
+	const cardFooterHeight = (badges.price ? 24 : 0) + (badges.saleTimer || badges.valuePerHour ? 22 : 0);
 
 	const recomputeBudget = (records: CurioRecordShape[]) => {
 		if (!budgetOpen) {
@@ -163,6 +172,8 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 		onClearDrilldown,
 		emptyText: t('empty_filtered'),
 		searchHost: heroR,
+		cardFooterHeight,
+		showSpaceCoverBadges: badges.showCurioCoverBadges,
 
 		filterVisible: (list) => {
 			let out = list.filter(rec => priceMap.has(rec.filePath));
@@ -219,7 +230,7 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 			budgetBtn.onclick = () => {
 				budgetOpen = !budgetOpen;
 				budgetBtn.dataset.signal = String(budgetOpen);
-				if (budgetBarEl) budgetBarEl.style.display = budgetOpen ? '' : 'none';
+				budgetBarEl?.classList.toggle('bc-hidden', !budgetOpen);
 				triggerRefresh();
 			};
 		},
@@ -227,11 +238,10 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 		// Mounted ONCE so dragging the slider NEVER destroys the DOM mid-drag!
 		mountBelowToolbar: (hostEl, triggerRefresh) => {
 			const bar = hostEl.createDiv('lr-budget-bar');
-			bar.style.display = budgetOpen ? '' : 'none';
+			bar.classList.toggle('bc-hidden', !budgetOpen);
 			budgetBarEl = bar;
 
 			const bLeft = bar.createDiv('lr-budget-left');
-			let sliderRaf: number | null = null;
 			const sliderHost = bLeft.createDiv('lr-budget-slider-host');
 			ui.createSlider({
 				parent: sliderHost,
@@ -285,40 +295,34 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 			const pr = priceMap.get(rec.filePath);
 			if (!pr) return;
 
-			if (pr.subscriptions && pr.subscriptions.length > 0) {
-				const subsEl = mediaEl.createDiv('lr-cover-subs');
-				renderSubscriptionBadges(subsEl, pr.subscriptions, { size: 'card' });
-			}
-
-			const isTarget = isTargetPriceHit(pr, settings.targetPrices);
-			const isAtl = isUnownedAtHistoricLow(pr);
-			if (!isTarget && !isAtl && pr.discountPercent <= 0) return;
-
-			const stamps = mediaEl.createDiv('lr-cover-stamps');
-			const prefix = isTarget ? t('target_badge') : isAtl ? t('atl_badge') : '';
-			const label = prefix && pr.discountPercent > 0
-				? `${prefix} -${pr.discountPercent}%`
-				: prefix
-				? prefix
-				: `-${pr.discountPercent}%`;
-			const stamp = stamps.createSpan({ text: label, cls: 'lr-stamp bc-mono' });
-			if (isTarget || isAtl || pr.discountPercent >= 50) stamp.addClass('is-major');
+			renderLootarCoverOverlays({
+				mediaEl,
+				record: pr,
+				config: badges,
+				targetPrices: settings.targetPrices,
+				mode: 'deals',
+				ui,
+			});
 		},
 
 		renderCardFooter: (bodyEl, rec) => {
 			const pr = priceMap.get(rec.filePath);
 			if (!pr) return;
 
-			const priceRow = bodyEl.createDiv('lr-card-price-row bc-mono');
-			const nowEl = priceRow.createSpan({ text: formatRecordPrice(pr), cls: 'lr-price-now' });
-			if (pr.discountPercent > 0) nowEl.addClass('is-sale');
-			if (pr.discountPercent > 0 && pr.initialFormatted) {
-				priceRow.createSpan({ text: pr.initialFormatted, cls: 'lr-price-old' });
+			if (badges.price) {
+				const priceRow = bodyEl.createDiv('lr-card-price-row bc-mono');
+				const nowEl = priceRow.createSpan({ text: formatRecordPrice(pr), cls: 'lr-price-now' });
+				if (pr.discountPercent > 0) nowEl.addClass('is-sale');
+				if (pr.discountPercent > 0 && pr.initialFormatted) {
+					priceRow.createSpan({ text: pr.initialFormatted, cls: 'lr-price-old' });
+				}
 			}
 
-			const exp = pr.discountPercent > 0 && pr.discountExpiry ? formatDiscountExpiry(pr.discountExpiry) : null;
+			const exp = badges.saleTimer && pr.discountPercent > 0 && pr.discountExpiry
+				? formatDiscountExpiry(pr.discountExpiry)
+				: null;
 			const activeExp = exp && exp.urgency !== 'expired' ? exp : null;
-			const cph = getCostPerHourCents(pr, unit);
+			const cph = badges.valuePerHour ? getCostPerHourCents(pr, unit) : null;
 			if (activeExp || cph) {
 				const metaRow = bodyEl.createDiv('lr-card-meta-row bc-mono');
 				const leftSlot = metaRow.createSpan('lr-exp-inline');
@@ -342,10 +346,10 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 					const pr = priceMap.get(rec.filePath);
 					if (!pr) { td.setText('—'); return; }
 					if (pr.discountPercent > 0 && pr.initialFormatted) {
-						td.createSpan({ text: pr.initialFormatted, cls: 'lr-price-old' }).style.marginRight = '6px';
+						td.createSpan({ text: pr.initialFormatted, cls: 'lr-price-old lr-tbl-old' });
 					}
 					const cur = td.createSpan({ text: formatRecordPrice(pr) });
-					if (pr.discountPercent > 0) cur.style.color = 'var(--bc-accent)';
+					if (pr.discountPercent > 0) cur.addClass('lr-tbl-accent');
 				},
 			},
 			{
@@ -355,7 +359,7 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 				render: (td, rec) => {
 					const pr = priceMap.get(rec.filePath);
 					td.setText(pr && pr.discountPercent > 0 ? `-${pr.discountPercent}%` : '—');
-					if (pr && pr.discountPercent >= 50) td.style.color = 'var(--bc-accent)';
+					if (pr && pr.discountPercent >= 50) td.addClass('lr-tbl-accent');
 				},
 			},
 			{
@@ -384,13 +388,17 @@ export function renderLootarDealsView(opts: LootarDealsViewParams): () => void {
 					const pr = priceMap.get(rec.filePath);
 					const exp = pr && pr.discountPercent > 0 && pr.discountExpiry ? formatDiscountExpiry(pr.discountExpiry) : null;
 					td.setText(exp && exp.urgency !== 'expired' ? exp.compactLabel : '—');
-					if (exp?.urgency === 'urgent') td.style.color = 'var(--bc-danger)';
+					if (exp?.urgency === 'urgent') td.addClass('lr-tbl-danger');
 				},
 			},
 		],
 	});
 
 	return () => {
+		if (sliderRaf !== null) {
+			window.cancelAnimationFrame(sliderRaf);
+			sliderRaf = null;
+		}
 		cleanupCollection();
 	};
 }

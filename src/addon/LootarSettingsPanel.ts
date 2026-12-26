@@ -4,7 +4,13 @@ import type { TabFilterRule } from '../types';
 import type { CurioSharedUI, CurioSpaceShape } from './curioApiTypes';
 import { REGION_CURRENCY_MAP } from '../utils/currencyUtils';
 import { getItadApiSecret } from '../utils/securityUtils';
+import { renderLootarCardStudioTab, resolveCardBadgeSlots } from './LootarCardStudioTab';
 import { t } from '../i18n';
+
+type LootarSettingsSubTab = 'general' | 'card_studio';
+
+let activeSubTab: LootarSettingsSubTab = 'general';
+let filtersExpandedState = false;
 
 const FILTER_OPS: { value: TabFilterRule['operator']; labelKey: Parameters<typeof t>[0] }[] = [
 	{ value: 'is', labelKey: 'op_is' },
@@ -15,11 +21,59 @@ const FILTER_OPS: { value: TabFilterRule['operator']; labelKey: Parameters<typeo
 	{ value: 'is_not_empty', labelKey: 'op_is_not_empty' },
 ];
 
+function renderSectionHead(ui: CurioSharedUI, parent: HTMLElement, title: string, desc?: string): void {
+	if (ui.settings?.createSectionHead) {
+		ui.settings.createSectionHead(parent, title, desc);
+		return;
+	}
+	const head = parent.createDiv('bc-trakt-sec-head');
+	const left = head.createDiv('bc-trakt-sec-head-l');
+	left.createDiv({ text: title, cls: 'bc-trakt-sec-title' });
+	if (desc) left.createDiv({ text: desc, cls: 'bc-trakt-sec-desc' });
+}
+
+function renderGroup(ui: CurioSharedUI, parent: HTMLElement): HTMLElement {
+	return ui.settings?.createGroup ? ui.settings.createGroup(parent) : parent.createDiv('bc-trakt-group');
+}
+
+function renderSettingRow(opts: {
+	parent: HTMLElement;
+	ui: CurioSharedUI;
+	icon: string;
+	title: string;
+	desc?: string;
+	activeIcon?: boolean;
+	withSubpanel?: boolean;
+}): { root: HTMLElement; row: HTMLElement; titleEl: HTMLElement; ctrl: HTMLElement; subpanel: HTMLElement | null } {
+	if (opts.ui.settings?.createRow) {
+		return opts.ui.settings.createRow({
+			parent: opts.parent,
+			icon: opts.icon,
+			title: opts.title,
+			desc: opts.desc,
+			activeIcon: opts.activeIcon,
+			withSubpanel: opts.withSubpanel,
+		});
+	}
+	const root = opts.withSubpanel ? opts.parent.createDiv('bc-trakt-row-wrap') : opts.parent;
+	const row = root.createDiv('bc-trakt-row');
+	const left = row.createDiv('bc-trakt-row-l');
+	const tile = left.createSpan('bc-trakt-icon-tile');
+	tile.dataset.active = String(Boolean(opts.activeIcon));
+	opts.ui.createIcon(tile, opts.icon, 15);
+	const copy = left.createDiv('bc-trakt-row-copy');
+	const titleEl = copy.createDiv({ text: opts.title, cls: 'bc-trakt-row-title' });
+	if (opts.desc) copy.createDiv({ text: opts.desc, cls: 'bc-trakt-row-desc' });
+	const ctrl = row.createDiv('bc-trakt-row-ctrl');
+	const subpanel = opts.withSubpanel ? root.createDiv('bc-trakt-subpanel') : null;
+	return { root: opts.withSubpanel ? root : row, row, titleEl, ctrl, subpanel };
+}
+
 /**
- * Clean, single-panel Settings body rendered inside Curio's `Settings -> Addons -> Lootar`.
- * - No redundant Games Folder (automatically uses Curio's Linked Spaces!)
- * - No redundant Pricing & HLTB tab (Curio Space propertyFormats handles duration display!)
- * - Collapsible Sync Filter Rules accordion matching Curio `Spaces -> Extra Source Filters`.
+ * Lootar Settings Panel inside Curio's `Settings -> Addons -> Lootar`:
+ * - 2 flat underline sub-tabs matching Curio's `.bc-space-utabs`: `General & Sync` | `Card Studio`
+ * - `General & Sync`: 3 calm `.bc-trakt-group` cards with `--bc-accent` icon tiles (zero empty gaps)
+ * - `Card Studio`: 2-column `.bc-cs-studio-layout` with 4-corner DnD and sticky 0ms Live Preview
  */
 export function renderLootarSettingsPanel(params: {
 	container: HTMLElement;
@@ -30,7 +84,6 @@ export function renderLootarSettingsPanel(params: {
 }): void {
 	const { container, plugin, ui, spaces, linkedSpaceIds } = params;
 	const { app, settings } = plugin;
-	let filtersExpanded = false;
 
 	// Keep Lootar's sync folder automatically synced to the first linked folder Space
 	const linkedSpace = spaces.find(s => linkedSpaceIds.includes(s.id) && s.source?.mode === 'folder' && s.source.value);
@@ -40,22 +93,107 @@ export function renderLootarSettingsPanel(params: {
 		void plugin.saveSettings();
 	}
 
-	const addRow = (parent: HTMLElement, title: string, desc: string): HTMLElement => {
-		const row = parent.createDiv('lr-set-row');
-		const left = row.createDiv('lr-set-row-l');
-		left.createDiv({ text: title, cls: 'lr-set-row-t' });
-		if (desc) left.createDiv({ text: desc, cls: 'lr-set-row-d' });
-		return row.createDiv('lr-set-row-r');
-	};
-
 	const redraw = () => {
 		container.empty();
-		const body = container.createDiv('lr-set-body');
+		const root = container.createDiv('lr-settings-root');
 
-		// 1. Price Provider
-		const provR = addRow(body, t('set_provider'), t('set_provider_desc'));
+		// ── Flat Underline Sub-Tab Strip (Curio Addon API v2) ──────────────────
+		const rulesCount = settings.syncFilterRules?.length ?? 0;
+		const badgesCount = resolveCardBadgeSlots(settings.cardBadges).length;
+
+		let utabsEl: HTMLElement;
+		const tabDefs: { id: LootarSettingsSubTab; label: string; count: string }[] = [
+			{ id: 'general', label: t('set_subtab_general'), count: t('set_subtab_rules_cnt', { count: rulesCount }) },
+			{ id: 'card_studio', label: t('set_subtab_card_studio'), count: t('set_subtab_badges_cnt', { count: badgesCount }) },
+		];
+
+		if (ui.settings?.createSubTabs) {
+			utabsEl = ui.settings.createSubTabs<LootarSettingsSubTab>({
+				parent: root,
+				activeId: activeSubTab,
+				tabs: tabDefs,
+				cls: 'lr-settings-utabs',
+				onChange: (nextId) => {
+					if (activeSubTab === nextId) return;
+					activeSubTab = nextId;
+					redraw();
+				},
+			});
+		} else {
+			utabsEl = root.createDiv('bc-space-utabs lr-settings-utabs');
+			for (const def of tabDefs) {
+				const btn = utabsEl.createEl('button', { type: 'button', cls: 'bc-space-utab' });
+				btn.dataset.active = String(activeSubTab === def.id);
+				btn.createSpan({ text: def.label });
+				btn.createSpan({ text: def.count, cls: 'bc-space-utab-cnt bc-mono' });
+				btn.onclick = () => {
+					if (activeSubTab === def.id) return;
+					activeSubTab = def.id;
+					redraw();
+				};
+			}
+		}
+
+		const paneHost = root.createDiv('bc-space-tab-body');
+
+		if (activeSubTab === 'card_studio') {
+			renderLootarCardStudioTab({
+				parent: paneHost,
+				plugin,
+				ui,
+				onBadgeCountChanged: (cnt) => {
+					const cntEls = utabsEl.querySelectorAll<HTMLElement>('.bc-space-utab-cnt');
+					cntEls[1]?.setText(t('set_subtab_badges_cnt', { count: cnt }));
+				},
+			});
+			return;
+		}
+
+		// ── Sub-Tab 1: General & Sync (3 Grouped Trakt Cards) ──────────────────
+		const spaceStatsTabs = linkedSpace?.dashboardTabs ?? spaces.find(s => linkedSpaceIds.includes(s.id))?.dashboardTabs ?? [];
+
+		// Group 1: Integration & Spaces
+		renderSectionHead(ui, paneHost, t('set_sec_integration'), t('set_sec_integration_desc'));
+		const intGroup = renderGroup(ui, paneHost);
+		const statsRow = renderSettingRow({
+			parent: intGroup,
+			ui,
+			icon: 'bar-chart-2',
+			activeIcon: Boolean(settings.linkedStatsTabId),
+			title: t('set_linked_stats_tab'),
+			desc: t('set_linked_stats_tab_desc'),
+		});
+		ui.createDropdown({
+			parent: statsRow.ctrl,
+			mono: true,
+			align: 'right',
+			value: settings.linkedStatsTabId ?? '',
+			options: [
+				{ value: '', label: t('none') },
+				...spaceStatsTabs.map(tab => ({ value: tab.id, label: tab.name })),
+			],
+			onChange: async (tabId) => {
+				settings.linkedStatsTabId = tabId || undefined;
+				await plugin.saveSettings();
+				plugin.notifyCurio();
+			},
+		});
+
+		// Group 2: Pricing & Provider
+		renderSectionHead(ui, paneHost, t('set_sec_pricing'), t('set_sec_pricing_desc'));
+		const priceGroup = renderGroup(ui, paneHost);
+
+		// 2a. Price Provider
+		const provRow = renderSettingRow({
+			parent: priceGroup,
+			ui,
+			icon: 'globe',
+			activeIcon: true,
+			title: t('set_provider'),
+			desc: t('set_provider_desc'),
+		});
 		ui.createSegmented<'itad' | 'steam'>({
-			parent: provR,
+			parent: provRow.ctrl,
 			value: settings.priceSource === 'steam' ? 'steam' : 'itad',
 			options: [
 				{ value: 'itad', label: 'ITAD API' },
@@ -67,12 +205,19 @@ export function renderLootarSettingsPanel(params: {
 			},
 		});
 
-		// 2. ITAD API Key (Obsidian SecretStorage + Test Key)
-		const keyR = addRow(body, t('set_itad_key'), t('set_itad_key_desc'));
+		// 2b. ITAD API Key
+		const keyRow = renderSettingRow({
+			parent: priceGroup,
+			ui,
+			icon: 'key',
+			activeIcon: Boolean(settings.itadApiKeySecretId || settings.itadApiKey),
+			title: t('set_itad_key'),
+			desc: t('set_itad_key_desc'),
+		});
 		let usedSecret = false;
 		try {
 			if (typeof SecretComponent === 'function') {
-				const host = keyR.createDiv('lr-secret-host bc-secret-host');
+				const host = keyRow.ctrl.createDiv('lr-secret-host bc-secret-host');
 				const comp = new SecretComponent(app, host);
 				comp.setValue(settings.itadApiKeySecretId ?? '').onChange(async (secretId: string | null) => {
 					settings.itadApiKeySecretId = secretId ?? '';
@@ -84,20 +229,19 @@ export function renderLootarSettingsPanel(params: {
 			usedSecret = false;
 		}
 		if (!usedSecret) {
-			const inp = keyR.createEl('input', {
+			const inp = keyRow.ctrl.createEl('input', {
 				type: 'password',
-				cls: 'bc-input bc-mono',
+				cls: 'bc-input bc-mono lr-key-input',
 				placeholder: t('set_itad_ph'),
 				value: settings.itadApiKey ?? '',
 			});
-			inp.style.width = '180px';
 			inp.onchange = async () => {
 				settings.itadApiKey = inp.value.trim();
 				await plugin.saveSettings();
 			};
 		}
 
-		const testBtn = keyR.createEl('button', { type: 'button', text: t('set_itad_test'), cls: 'bc-btn' });
+		const testBtn = keyRow.ctrl.createEl('button', { type: 'button', text: t('set_itad_test'), cls: 'bc-btn' });
 		testBtn.onclick = async () => {
 			const key = getItadApiSecret(app, settings);
 			if (!key) {
@@ -112,10 +256,17 @@ export function renderLootarSettingsPanel(params: {
 			new Notice(`Lootar: ${res.message}`);
 		};
 
-		// 3. Region & Currency
-		const regR = addRow(body, t('set_region'), t('set_region_desc'));
+		// 2c. Region & Currency
+		const regRow = renderSettingRow({
+			parent: priceGroup,
+			ui,
+			icon: 'coins',
+			activeIcon: true,
+			title: t('set_region'),
+			desc: t('set_region_desc'),
+		});
 		ui.createDropdown({
-			parent: regR,
+			parent: regRow.ctrl,
 			mono: true,
 			searchable: true,
 			align: 'right',
@@ -131,10 +282,17 @@ export function renderLootarSettingsPanel(params: {
 			},
 		});
 
-		// 4. Auto-Refresh Interval
-		const autoR = addRow(body, t('set_auto_sync'), t('set_auto_sync_desc'));
+		// 2d. Auto-Refresh Interval
+		const autoRow = renderSettingRow({
+			parent: priceGroup,
+			ui,
+			icon: 'refresh-cw',
+			activeIcon: (settings.autoRefreshIntervalHours ?? 0) > 0,
+			title: t('set_auto_sync'),
+			desc: t('set_auto_sync_desc'),
+		});
 		ui.createDropdown({
-			parent: autoR,
+			parent: autoRow.ctrl,
 			mono: true,
 			align: 'right',
 			value: String(settings.autoRefreshIntervalHours ?? 6),
@@ -152,49 +310,42 @@ export function renderLootarSettingsPanel(params: {
 			},
 		});
 
-		// 4b. Optional Linked Curio Stats Tab (zero hardcoding — picks from Linked Space's actual Stats tabs!)
-		const spaceStatsTabs = linkedSpace?.dashboardTabs ?? spaces.find(s => linkedSpaceIds.includes(s.id))?.dashboardTabs ?? [];
-		if (spaceStatsTabs.length > 0) {
-			const statsR = addRow(body, t('set_linked_stats_tab'), t('set_linked_stats_tab_desc'));
-			ui.createDropdown({
-				parent: statsR,
-				mono: true,
-				align: 'right',
-				value: settings.linkedStatsTabId ?? '',
-				options: [
-					{ value: '', label: t('none') },
-					...spaceStatsTabs.map(tab => ({ value: tab.id, label: tab.name })),
-				],
-				onChange: async (tabId) => {
-					settings.linkedStatsTabId = tabId || undefined;
-					await plugin.saveSettings();
-					plugin.notifyCurio();
-				},
-			});
-		}
+		// Group 3: Sync Rules & Cache
+		renderSectionHead(ui, paneHost, t('set_sec_sync_cache'), t('set_sec_sync_cache_desc'));
+		const syncGroup = renderGroup(ui, paneHost);
 
-		// 5. Collapsible Sync Filter Rules Accordion (Matches Spaces -> Extra Source Filters!)
+		// 3a. Expandable Sync Filter Rules Row
 		const rules = settings.syncFilterRules ?? [];
-		const rulesSec = body.createDiv('lr-rules-sec');
-		const accBtn = rulesSec.createEl('button', {
+		const rulesRow = renderSettingRow({
+			parent: syncGroup,
+			ui,
+			icon: 'filter',
+			activeIcon: rules.length > 0,
+			title: t('set_sync_rules_title'),
+			desc: t('set_sync_filters_desc'),
+			withSubpanel: true,
+		});
+		rulesRow.titleEl.createSpan({
+			text: t('set_sync_rules_active', { count: rules.length }),
+			cls: 'bc-set-pill bc-mono bc-addon-inline-pill',
+		});
+
+		const expandBtn = rulesRow.ctrl.createEl('button', {
 			type: 'button',
-			cls: 'lr-acc-btn',
-			attr: { 'aria-expanded': String(filtersExpanded) },
+			cls: 'bc-btn bc-btn-ghost bc-trakt-expand-btn',
+			attr: { 'aria-expanded': String(filtersExpandedState) },
 		});
-		const accLeft = accBtn.createDiv('lr-acc-l');
-		accLeft.createDiv({
-			text: t('set_sync_filters_btn', { count: rules.length }),
-			cls: 'bc-mono lr-acc-title',
-		});
-		accLeft.createDiv({ text: t('set_sync_filters_desc'), cls: 'lr-set-row-d' });
-		ui.createIcon(accBtn, filtersExpanded ? 'chevron-down' : 'chevron-right', 13);
-		accBtn.onclick = () => {
-			filtersExpanded = !filtersExpanded;
+		ui.createIcon(expandBtn, filtersExpandedState ? 'chevron-down' : 'chevron-right', 14);
+		expandBtn.onclick = () => {
+			filtersExpandedState = !filtersExpandedState;
 			redraw();
 		};
 
-		if (filtersExpanded) {
-			const rulesBox = rulesSec.createDiv('lr-rules-box');
+		const rulesSubpanel = rulesRow.subpanel!;
+		rulesSubpanel.classList.toggle('bc-hidden', !filtersExpandedState);
+
+		if (filtersExpandedState) {
+			const rulesBox = rulesSubpanel.createDiv('lr-rules-box');
 			const scanned = plugin.scanner.scanGameNotes(
 				linkedSpace?.roles?.coverImage || settings.drilldownConfig?.imageField || 'image',
 				linkedSpace?.source?.value || settings.folderPath || '',
@@ -203,7 +354,6 @@ export function renderLootarSettingsPanel(params: {
 				? scanned.discoveredKeys
 				: ['ownership', 'released', 'played', 'status', 'priority'];
 
-			// Build frequency-sorted value suggestions per property from the Linked Space's scanned notes
 			const valueSuggestions = new Map<string, string[]>();
 			const getSuggestionsForField = (fieldKey: string): string[] => {
 				if (!fieldKey) return [];
@@ -228,8 +378,7 @@ export function renderLootarSettingsPanel(params: {
 			};
 
 			if (!rules.length) {
-				rulesBox.createDiv({ text: t('filter_none'), cls: 'bc-mono' })
-					.style.cssText = 'font-size:11px;color:var(--bc-ink-faint);';
+				rulesBox.createDiv({ text: t('filter_none'), cls: 'bc-mono lr-rules-empty' });
 			}
 
 			rules.forEach((rule, idx) => {
@@ -264,11 +413,10 @@ export function renderLootarSettingsPanel(params: {
 				if (rule.operator !== 'is_empty' && rule.operator !== 'is_not_empty') {
 					const valInp = row.createEl('input', {
 						type: 'text',
-						cls: 'bc-input bc-mono',
+						cls: 'bc-input bc-mono lr-rule-val-in',
 						placeholder: t('filter_val_ph'),
 						value: rule.value ?? '',
 					});
-					valInp.style.width = '100%';
 					valInp.onchange = async () => {
 						rule.value = valInp.value;
 						await plugin.saveSettings();
@@ -299,9 +447,8 @@ export function renderLootarSettingsPanel(params: {
 			const addRuleBtn = rulesBox.createEl('button', {
 				type: 'button',
 				text: t('filter_add'),
-				cls: 'bc-btn bc-mono',
+				cls: 'bc-btn bc-mono lr-rule-add-btn',
 			});
-			addRuleBtn.style.cssText = 'height:24px;min-height:24px;font-size:11px;align-self:flex-start;margin-top:4px;';
 			addRuleBtn.onclick = async () => {
 				if (!settings.syncFilterRules) settings.syncFilterRules = [];
 				settings.syncFilterRules.push({
@@ -315,11 +462,19 @@ export function renderLootarSettingsPanel(params: {
 			};
 		}
 
-		// 6. Cache & Fallback
-		const maintR = addRow(body, t('set_maintenance'), '');
-		const missBtn = maintR.createEl('button', { type: 'button', text: t('set_sync_missing'), cls: 'bc-btn' });
+		// 3b. Cache & Fallback
+		const cachedCount = plugin.priceCache.getAll().length;
+		const maintRow = renderSettingRow({
+			parent: syncGroup,
+			ui,
+			icon: 'database',
+			activeIcon: cachedCount > 0,
+			title: t('set_maintenance'),
+			desc: t('set_cache_count_desc', { count: cachedCount }),
+		});
+		const missBtn = maintRow.ctrl.createEl('button', { type: 'button', text: t('set_sync_missing'), cls: 'bc-btn' });
 		missBtn.onclick = () => { void plugin.syncMissingPricesViaSteam(); };
-		const clrBtn = maintR.createEl('button', { type: 'button', text: t('set_clear_cache'), cls: 'bc-btn bc-btn-danger' });
+		const clrBtn = maintRow.ctrl.createEl('button', { type: 'button', text: t('set_clear_cache'), cls: 'bc-btn bc-btn-danger' });
 		clrBtn.onclick = () => { void plugin.clearPriceCache(); };
 	};
 
