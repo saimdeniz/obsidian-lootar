@@ -1,88 +1,44 @@
-# Lootar — Steam & ITAD Companion Addon for Obsidian Curio
+# Lootar
 
-**Lootar** is a pure companion addon for [**Curio**](https://github.com/saimdeniz/obsidian-curio) (`v1.0.2+`) built on Curio's **Extension API (`v2`)**. It brings batch **Steam & IsThereAnyDeal (ITAD)** price tracking, historic lows (ATL / 1Y / 3M), **ITAD Subscription monitoring** (Game Pass, EA Play, Ubisoft+, Prime Gaming, etc.), HLTB $/hour value analytics, target price alerts, and a **Budget Optimizer** directly into Curio's native editorial UI — with **zero standalone chrome duplication**.
+A Steam and IsThereAnyDeal (ITAD) price tracker addon for [**Curio**](https://github.com/saimdeniz/obsidian-curio). Track wishlist discounts, historic lows, subscription catalogs, and price-per-hour value directly inside Curio without modifying your Markdown notes.
 
----
+## What it does
+
+- **Deals & Subscriptions views:** Browse discounted games, historic lows (`ATL`), target-price hits, and subscription availability (Game Pass, EA Play, Ubisoft+, Prime Gaming, etc.) with Curio's Cards, Table, Filters, and Search.
+- **Budget Optimizer:** Set a target spend to highlight the best-value wishlist picks that fit your budget.
+- **Side Inspector pricing:** View current price, All-Time / 1Y / 3M lows, `$/hour` value (using HLTB playtime), price history chart, and set per-game target alert prices right inside Curio's Side Inspector.
+- **Cover badges & Card Studio:** Show customizable discount, `ATL`, `TARGET`, and subscription badges on game covers.
+- **Virtual fields & Stats metrics:** Exposes read-only `lootar.*` fields (`lootar.price`, `lootar.discount`, `lootar.isAtl`, `lootar.costPerHour`, `lootar.subs`, `lootar.targetHit`, etc.) and Stats summary metrics without writing to your YAML frontmatter.
 
 ## Requirements
 
-- **Obsidian** `v1.5.0+`
-- [**Curio**](https://github.com/saimdeniz/obsidian-curio) (`curio` `v1.0.7+`) enabled in your Vault
-- Markdown game notes containing a `steamId` or `steamUrl` frontmatter property
-- *(Optional, recommended)* A free [IsThereAnyDeal API Key](https://isthereanydeal.com/apps/my/) for fast 200-game batch syncing, historic lows, price history charts, and subscription tracking (falls back automatically to the public Steam Store API when unset)
+- **Obsidian** `1.7.0+`
+- [**Curio**](https://github.com/saimdeniz/obsidian-curio) `1.1.5+` installed and enabled
+- Game notes with a `steamId` or `steamUrl` YAML property
+- *(Optional, recommended)* A free [IsThereAnyDeal API key](https://isthereanydeal.com/apps/my/) for fast batch syncing, historic lows, and subscription tracking (falls back to the public Steam Store API when not set)
 
----
+## Installation
 
-## Features
-
-### 1. `Addons → Lootar → Deals` (Curio Library Parity)
-- Runs directly on Curio's shared **`CollectionViewHost`** engine inside the **Addon Shell**: Saved Views, isolated `All views` + `This view` filters, Cards & Table layouts, inline Display sliders (Card Size / Aspect Ratio / Cover Fit), Sort, Group, Properties, and instant Search.
-- **Cover Overlays:** Discount / `ATL` / `TARGET` stamps in the top-right corner and compact, vertically stacked **Subscription Service SVG Badges** (with red leaving-soon corner dot + hover tooltip) in the top-left corner.
-- **Budget Optimizer:** Collapsible single-row budget slider that highlights the best-value wishlist picks fitting your target spend (with 1-click **Picks only** filter).
-- **Minimal Top-Bar Sync:** One-click spinning **`↻`** Sync button next to Curio's Profile Avatar showing the live countdown to the next major Steam Seasonal Sale on hover.
-
-### 2. 14 Virtual Read-Only Record Fields (`lootar.*`)
-Injected dynamically into Curio's `SpaceIndex` (never written to your YAML frontmatter), unlocking **all 14 native Curio Stats widgets** and Library/Deals filtering & sorting:
-
-| Field | Type | Description |
-| :--- | :--- | :--- |
-| `lootar.price` | `number` | Current Steam price in your configured region currency |
-| `lootar.discount` | `number` | Current discount percentage (`0–100`) |
-| `lootar.discountTier` | `text` | Discount bracket (`70%+`, `50–69%`, `1–49%`, `Full Price`) |
-| `lootar.onSale` | `boolean` | Whether the game is currently discounted |
-| `lootar.isAtl` | `boolean` | Unowned game matching its ITAD All-Time Low |
-| `lootar.costPerHour` | `number` | Price per HLTB hour (respects Curio's duration format) |
-| `lootar.savings` | `number` | Retail price minus current sale price |
-| `lootar.endingSoon` | `boolean` | Active sale expiring within 48 hours |
-| `lootar.targetHit` | `boolean` | Current price at or below your custom target alert |
-| `lootar.priceDropped` | `boolean` | Price dropped compared to the previous sync |
-| `lootar.subs` | `list` | Active ITAD subscription services (e.g. `Game Pass`, `EA Play`) |
-| `lootar.inSub` | `boolean` | Included in at least one active subscription service |
-| `lootar.subLeaving` | `boolean` | Scheduled to leave a subscription service soon |
-| `lootar.subLeavingDate` | `date` | Earliest scheduled subscription departure date (`YYYY-MM-DD`) |
-
-### 3. Side Inspector Integration
-- **Hero Corner Badges (`slot: 'hero'`):** Minimal brand-tinted inline SVG icons in the bottom-right corner of Curio's Side Inspector Hero whenever a game is included in an active subscription (with red indicator dot + hover date tooltip when leaving soon).
-- **Price & ITAD History Block (`slot: 'body'`):** 2×2 pricing matrix (Current Price, All-Time Low, 1-Year / 3-Month Low, $/Hour HLTB), sale expiry countdown banner, interactive ITAD SVG price history chart, quick Steam/ITAD store links, and inline **Target Alert Price** editor.
-
-### 4. 8 Stats Index Strip Metrics
-Add any Lootar metric to your Stats tabs via **+ Metric → Addons** (every card drills straight into a pre-filtered `Deals` view):
-- **Next Steam Sale** · **On Sale Now** · **Sale Cost** · **Potential Savings** · **ATL Deals** · **Target** · **New Drops** · **In Subscriptions**
-
-### 5. Native Configuration in `Curio → Settings → Addons → Lootar`
-- **Linked Spaces:** Choose exactly which Curio Spaces activate Lootar.
-- **Provider & SecretStorage:** Store your ITAD API key securely via Obsidian `SecretStorage` with a built-in **Test Key** button.
-- **Region & MENA-USD Support:** Supports Steam pricing regions including `TR` MENA-USD tier snapping.
-- **Sync Filter Rules:** Restrict API syncing (e.g. `ownership is Wishlist`) with live Vault value autocomplete so owned games never consume ITAD quota.
-
----
-
-## Installation (Manual)
-
-1. Ensure [**Curio**](https://github.com/saimdeniz/obsidian-curio) (`v1.0.2+`) is installed and enabled.
-2. Download `main.js`, `styles.css`, and `manifest.json` from the latest GitHub Release (or build locally).
-3. Copy all three files into your Vault at:
+### Option 1 — BRAT (Recommended)
+1. Install the **BRAT** community plugin in Obsidian.
+2. Open BRAT settings → **Add Beta plugin** and paste:
    ```text
-   <YourVault>/.obsidian/plugins/obsidian-lootar/
+   https://github.com/saimdeniz/obsidian-lootar
    ```
-4. Reload Obsidian, enable **Lootar** in **Settings → Community Plugins**, and configure your Linked Space & ITAD API Key inside **Curio → Settings → Addons → Lootar**.
+3. Enable **Lootar** in **Settings → Community Plugins**, then configure your Linked Spaces, region, and optional ITAD API key under **Curio → Settings → Addons → Lootar**.
 
----
+### Option 2 — Manual
+1. Download `main.js`, `styles.css`, and `manifest.json` from the latest [GitHub Release](https://github.com/saimdeniz/obsidian-lootar/releases).
+2. Copy them into `<YourVault>/.obsidian/plugins/obsidian-lootar/`.
+3. Reload Obsidian and enable **Lootar**.
 
 ## Development
 
 ```bash
-# Install dependencies
 npm install
-
-# Run TypeScript type check
 npm run typecheck
-
-# Build production bundle into dist/
 npm run build
 ```
-
----
 
 ## License
 
