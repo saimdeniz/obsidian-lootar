@@ -15,7 +15,7 @@ import {
 	normalizeSubscriptions,
 	parseLeavingDate,
 } from './SubscriptionIcons';
-import { renderCustomSubscriptionBadges, renderLootarCoverOverlays } from './LootarCoverOverlays';
+import { renderLootarCoverOverlays } from './LootarCoverOverlays';
 import { t } from '../i18n';
 
 export interface LootarOverviewParams {
@@ -46,9 +46,9 @@ function formatLeavingPill(rawLeaving: string | null, nowMs: number): { label: s
 /**
  * Dedicated Subscriptions Tab for Lootar powered by Curio Addon API v2:
  * - Unified Editorial Hero Band + Curio `220×34px` Search (`api.ui.renderPageHeroBand`, `api.ui.utilBar.createSearch`)
+ * - Service filter bar with integrated `Leaving Soon` toggle pill & synced KPI click-to-filter
  * - Shared Curio KPI Strip (`api.ui.renderKpiStrip`)
- * - Editorial `Leaving Subscriptions Soon` Callout Strip (`api.ui.renderCallout`) with mini-poster alert cards
- * - Searchable & filterable Subscription catalog honoring custom `badgeVisuals`
+ * - Searchable & filterable Subscription catalog (leaving-soon items pinned first with countdown pill)
  */
 export function renderLootarOverviewView(params: LootarOverviewParams): () => void {
 	const { container, plugin, space, spaceRecords, ui, priceMap, onOpenInspector, onOpenDeals } = params;
@@ -104,12 +104,22 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		}
 	}
 
-	const leavingItems = subItems
-		.filter(x => x.leavingDate)
-		.sort((a, b) => (a.leavingDate ?? '').localeCompare(b.leavingDate ?? ''));
+	// Pin leaving-soon titles to the front (soonest departure first), then preserve catalog order
+	subItems.sort((a, b) => {
+		if (a.leavingDate && !b.leavingDate) return -1;
+		if (!a.leavingDate && b.leavingDate) return 1;
+		if (a.leavingDate && b.leavingDate) {
+			const cmp = a.leavingDate.localeCompare(b.leavingDate);
+			if (cmp !== 0) return cmp;
+		}
+		return a.rec.title.localeCompare(b.rec.title);
+	});
+
+	const leavingItems = subItems.filter(x => x.leavingDate);
 	const servicesSorted = [...serviceStats.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
 	let selectedService = '';
+	let onlyLeaving = false;
 	let searchQuery = '';
 	let currentPage = 1;
 	let fallbackSearchRaf: number | null = null;
@@ -212,29 +222,57 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		}
 	}
 
-	// ── Unified Service Filter Band (only shown when 2+ services exist) ──
+	// ── Unified Service & Leaving Soon Filter Band ──
 	const svcBtns = new Map<string, HTMLButtonElement>();
-	if (servicesSorted.length > 1) {
+	let leavingFilterBtn: HTMLButtonElement | null = null;
+	let syncLeavingUi: () => void = () => {};
+
+	if (servicesSorted.length > 1 || leavingItems.length > 0) {
 		const svcBand = wrap.createDiv('bc-action-band bc-fullbleed-band lr-subs-svc-band');
 		const svcLeft = svcBand.createDiv('lr-subs-svc-left');
-		const allSvcBtn = svcLeft.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost lr-subs-svc-pill' });
-		allSvcBtn.dataset.active = 'true';
-		allSvcBtn.dataset.signal = 'true';
-		allSvcBtn.createSpan({ text: t('ov_all_services') });
-		svcBtns.set('', allSvcBtn);
 
-		for (const svc of servicesSorted) {
-			const btn = svcLeft.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost lr-subs-svc-pill' });
-			btn.dataset.active = 'false';
-			btn.dataset.signal = 'false';
-			btn.createSpan({ text: svc.name });
-			svcBtns.set(svc.name, btn);
+		if (servicesSorted.length > 1) {
+			const allSvcBtn = svcLeft.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost lr-subs-svc-pill' });
+			allSvcBtn.dataset.active = 'true';
+			allSvcBtn.dataset.signal = 'true';
+			allSvcBtn.createSpan({ text: t('ov_all_services') });
+			svcBtns.set('', allSvcBtn);
+
+			for (const svc of servicesSorted) {
+				const btn = svcLeft.createEl('button', { type: 'button', cls: 'bc-btn bc-btn-ghost lr-subs-svc-pill' });
+				btn.dataset.active = 'false';
+				btn.dataset.signal = 'false';
+				btn.createSpan({ text: svc.name });
+				svcBtns.set(svc.name, btn);
+			}
+		}
+
+		if (leavingItems.length > 0) {
+			if (servicesSorted.length > 1) {
+				svcLeft.createSpan('lr-subs-svc-sep');
+			}
+			leavingFilterBtn = svcLeft.createEl('button', {
+				type: 'button',
+				cls: 'bc-btn bc-btn-ghost lr-subs-svc-pill lr-subs-leaving-pill',
+			});
+			leavingFilterBtn.dataset.active = 'false';
+			ui.createIcon(leavingFilterBtn, 'alert-triangle', 12);
+			leavingFilterBtn.createSpan({ text: t('st_sub_leaving') });
+			leavingFilterBtn.createSpan({ text: String(leavingItems.length), cls: 'lr-subs-leaving-cnt bc-mono' });
 		}
 
 		const svcMeta = svcBand.createDiv('lr-subs-svc-meta bc-mono');
 		const valText = totalCatalogValueCents > 0 ? ` · ${formatPrice(totalCatalogValueCents, currencyCode)}` : '';
 		svcMeta.setText(`${subItems.length} ${t('nav_subscriptions').toLowerCase()}${valText}`);
 	}
+
+	const toggleLeavingFilter = () => {
+		if (!leavingItems.length) return;
+		onlyLeaving = !onlyLeaving;
+		currentPage = 1;
+		syncLeavingUi();
+		renderGridFn();
+	};
 
 	// ── Row 1: Shared Curio KPI Strip (`api.ui.renderKpiStrip`) ──
 	const kpiCells: CurioKpiStripCell[] = [
@@ -260,16 +298,10 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		{
 			label: t('st_sub_leaving'),
 			value: String(leavingItems.length),
-			sub: 'lootar.subLeaving',
-			hint: leavingItems.length > 0 ? `${t('nav_deals')} →` : undefined,
+			sub: leavingItems.length > 0 ? formatLeavingPill(leavingItems[0].leavingDate, now).label : 'lootar.subLeaving',
 			icon: 'alert-triangle',
 			accentVar: 'var(--bc-hue-5)',
-			onClick: leavingItems.length > 0
-				? () => onOpenDeals({
-					rules: [{ id: 'sub-leave', property: 'lootar.subLeaving', operator: 'is', value: 'true' }],
-					label: t('st_sub_leaving'),
-				})
-				: undefined,
+			onClick: leavingItems.length > 0 ? toggleLeavingFilter : undefined,
 		},
 		{
 			label: t('ov_services_lbl'),
@@ -308,76 +340,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		}
 	}
 
-	// ── Row 2: Redesigned Editorial Leaving Soon Callout Strip ──
-	if (leavingItems.length > 0) {
-		const callout = ui.renderCallout
-			? ui.renderCallout({
-				parent: wrap,
-				tone: 'warn',
-				icon: 'alert-triangle',
-				title: t('ov_leaving_soon'),
-				count: leavingItems.length,
-				cls: 'lr-leaving-callout',
-			})
-			: (() => {
-				const rootEl = wrap.createDiv('bc-callout lr-leaving-callout');
-				rootEl.dataset.tone = 'warn';
-				const head = rootEl.createDiv('bc-callout-head');
-				const hl = head.createDiv('bc-callout-head-l');
-				ui.createIcon(hl, 'alert-triangle', 14);
-				hl.createSpan({ text: t('ov_leaving_soon'), cls: 'bc-callout-title' });
-				head.createSpan({ text: String(leavingItems.length), cls: 'bc-callout-count bc-mono' });
-				const bodyEl = rootEl.createDiv('bc-callout-body');
-				return { root: rootEl, body: bodyEl };
-			})();
-
-		const stripEl = callout.body.createDiv('lr-leaving-strip');
-		const leavingPool = leavingItems.map(r => r.rec.filePath);
-
-		for (const item of leavingItems.slice(0, 16)) {
-			const chip = stripEl.createEl('button', {
-				type: 'button',
-				cls: 'lr-leaving-chip',
-				attr: { 'aria-label': item.rec.title },
-			});
-			chip.onclick = () => onOpenInspector(item.rec.filePath, leavingPool);
-
-			const thumb = chip.createDiv('lr-leaving-thumb');
-			const coverSrc = resolveCoverSrc(item);
-			if (coverSrc) {
-				const img = thumb.createEl('img', { attr: { alt: item.rec.title } });
-				img.loading = 'lazy';
-				img.decoding = 'async';
-				img.src = coverSrc;
-			} else {
-				thumb.createSpan({ text: item.rec.title.slice(0, 2).toUpperCase(), cls: 'lr-leaving-ph bc-display' });
-			}
-
-			const info = chip.createDiv('lr-leaving-info');
-			info.createDiv({ text: item.rec.title, cls: 'lr-leaving-title' });
-
-			const meta = info.createDiv('lr-leaving-meta');
-			const subsToShow = item.leavingSubs.length ? item.leavingSubs : (item.price.subscriptions ?? []);
-			if (subsToShow.length > 0) {
-				const subsHost = meta.createDiv('lr-leaving-subs');
-				renderCustomSubscriptionBadges({
-					parent: subsHost,
-					subs: subsToShow.slice(0, 2),
-					size: 'card',
-					badgeVisuals: badges.badgeVisuals,
-					ui,
-				});
-			}
-
-			const pillInfo = formatLeavingPill(item.leavingDate, now);
-			meta.createSpan({
-				text: pillInfo.label,
-				cls: `lr-leaving-pill bc-mono${pillInfo.urgent ? ' is-urgent' : ''}`,
-			});
-		}
-	}
-
-	// ── Row 3: Filterable Subscription Catalog ──
+	// ── Row 2: Filterable Subscription Catalog ──
 	if (!subItems.length) {
 		if (ui.renderEmptyState) {
 			ui.renderEmptyState({
@@ -427,7 +390,11 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		body.createDiv({ text: item.rec.title, cls: 'lr-ov-game-title', attr: { title: item.rec.title } });
 		const meta = body.createDiv('lr-ov-game-meta bc-mono');
 		if (item.leavingDate) {
-			meta.createSpan({ text: `${t('st_sub_leaving')}: ${item.leavingDate}`, cls: 'lr-ov-leaving-txt' });
+			const pillInfo = formatLeavingPill(item.leavingDate, now);
+			meta.createSpan({
+				text: pillInfo.label,
+				cls: `lr-leaving-pill bc-mono${pillInfo.urgent ? ' is-urgent' : ''}`,
+			});
 		} else if (badges.price && item.price.initialPrice > 0) {
 			meta.createSpan({ text: formatPrice(item.price.initialPrice, currencyCode) });
 		} else {
@@ -441,6 +408,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		gridHost.empty();
 		const q = searchQuery.trim().toLowerCase();
 		const visible = subItems.filter(item => {
+			if (onlyLeaving && !item.leavingDate) return false;
 			if (selectedService && !item.services.includes(selectedService)) return false;
 			if (q && !item.rec.title.toLowerCase().includes(q)) return false;
 			return true;
@@ -525,6 +493,22 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 	};
 
 	renderGridFn = renderGrid;
+
+	const leavingKpiCell = wrap.querySelectorAll<HTMLElement>('.lr-subs-kpi-band .bc-index-cell')[2] ?? null;
+	syncLeavingUi = () => {
+		const onStr = String(onlyLeaving);
+		if (leavingFilterBtn) {
+			leavingFilterBtn.dataset.active = onStr;
+			leavingFilterBtn.dataset.signal = onStr;
+		}
+		if (leavingKpiCell) {
+			leavingKpiCell.dataset.active = onStr;
+		}
+	};
+
+	if (leavingFilterBtn) {
+		leavingFilterBtn.onclick = toggleLeavingFilter;
+	}
 
 	for (const [key, btn] of svcBtns.entries()) {
 		btn.onclick = () => {
