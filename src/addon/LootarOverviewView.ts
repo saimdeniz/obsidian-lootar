@@ -387,7 +387,7 @@ export function renderLootarOverviewView(params: LootarOverviewParams): () => vo
 		});
 
 		const body = card.createDiv('lr-ov-game-body');
-		body.createDiv({ text: item.rec.title, cls: 'lr-ov-game-title', attr: { title: item.rec.title } });
+		body.createDiv({ text: item.rec.title, cls: 'lr-ov-game-title', attr: { 'aria-label': item.rec.title } });
 		const meta = body.createDiv('lr-ov-game-meta bc-mono');
 		if (item.leavingDate) {
 			const pillInfo = formatLeavingPill(item.leavingDate, now);

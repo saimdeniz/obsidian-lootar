@@ -354,7 +354,7 @@ export class CurioBridge {
 				const ib = container.createEl('button', {
 					type: 'button',
 					cls: 'bc-btn bc-mono lr-pb-link-btn',
-					attr: { title: t('insp_itad') },
+					attr: { 'aria-label': t('insp_itad') },
 				});
 				ctx.ui.createIcon(ib, 'compass', 11);
 				ib.createSpan({ text: t('insp_itad') });
